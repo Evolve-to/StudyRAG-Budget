@@ -1,6 +1,6 @@
-# StudyRAG · 跨语言问答中价值引导的证据升级检索与交叉核验
+# StudyRAG · 跨语言问答中有限阅读预算的分配与证据核验
 
-给定中文或印地语问题，先从英文候选中读第一段，再决定哪些问题值得多读一段。网页允许查看初答、前五段的次序和最终答案所在的原文。离线实验分别检验选题、选段和换答。
+给定中文或印地语问题，先从英文候选中读第一段，再决定哪些问题值得多读一段。网页允许查看初答、前五段的次序和最终答案所在的原文。离线实验比较相同预算下扩大覆盖和同题复查的收益。交互端保留 VoI-CEV 单次补读流程，多步对照和平行语种只在离线评测中运行。
 
 ## 1. 复算论文结果
 
@@ -12,7 +12,12 @@ python -m venv .venv
 .venv/Scripts/python.exe -m unittest discover -v
 .venv/Scripts/python.exe run_v3_experiments.py
 .venv/Scripts/python.exe paired_controls.py
+.venv/Scripts/python.exe path_analysis.py
 ```
+
+### 阅读深度与平行语料
+
+[实验定义](PATHS.md) 给出字段顺序、数据来源、表号及预算口径。单独运行 `budget_paths.py` 可复算按文章分组的先导。完整的 `path_analysis.py` 包含先导、四档预算、风险校准、四语对照、指定标注段落与消融，输出 `../experiments/paths.json`。在发布的冻结特征上，按风险排序给不同问题各补读一段，主测、扩展库、中文集依次净纠正 41、38、58 题，固定连读两段依次净纠正 24、18、27 题。
 
 仓库上一级目录需可写。默认输出到同级的 `experiments/`，原始权重、语料和向量放在同级的 `work/`。不同项目应使用独立父目录，防止混用索引。离线脚本使用发布的 `v3_data/` 逐题记录重新拟合校准器、分配名额和计算指标。输入包括原始问题编号、候选统计量和评价标签，不含段落正文。测试检查参考答案标签不会影响已经训练好的门控、选段和换答决策。
 
@@ -22,7 +27,7 @@ python -m venv .venv
 | paired_controls.json | 补充实验的胜负对、精确双侧 McNemar 检验、5,000 次题级配对重抽样区间及门限 |
 | paired_rows.csv | 按问题输出初答、校准次段、风险选题、同题次段、五段精排的正确标记和可纠错标记 |
 
-主实验以 20% 的题数为预算。MiniLM 在印地语主测、同题扩展库和中文集的 EM 分别为 39.92%、37.04%、28.63%。主测与扩展库共享 1,215 题，不能合并为独立样本。历史 mBERT 对照由已有配对缓存复算。不同版本的数值库可能影响门限附近的排序和少数预算统计，复算请使用所列版本。
+以 20% 的题数为预算时，双因子价值选题配合 MiniLM 在印地语主测、同题扩展库和中文集的 EM 分别为 39.92%、37.04%、28.63%。主测与扩展库共享 1,215 题，不能合并为独立样本。历史 mBERT 对照由已有配对缓存复算。不同版本的数值库可能影响门限附近的排序和少数预算统计，复算请使用所列版本。
 
 ### 两组配对对照
 
@@ -70,12 +75,14 @@ python -m venv .venv
 ```powershell
 .venv/Scripts/python.exe rebuild_features.py --limit 2
 .venv/Scripts/python.exe rebuild_features.py
+.venv/Scripts/python.exe parallel_mlqa.py
 $env:STUDYRAG_FEATURES = (Resolve-Path ../experiments/rebuilt).Path
 .venv/Scripts/python.exe run_v3_experiments.py
 .venv/Scripts/python.exe paired_controls.py
+.venv/Scripts/python.exe path_analysis.py
 Remove-Item Env:STUDYRAG_FEATURES
 ```
 
-限量检查写入 smoke_features，不能用作完整评测。全量结果写入 rebuilt，原 v3_data 保持不变。可用 `--split dev_v3` 等单独复建各划分。按题推理的窗口批次、设备和精度可能改变末位分数和排序。核对论文表格应使用第一节的冻结输出。重新评测会覆盖同名统计文件，比较前请另存结果。恢复默认后重新运行第一节的两条评测命令即可恢复看板。
+限量检查写入 smoke_features，不能用作完整评测。全量结果写入 rebuilt，原 v3_data 保持不变。可用 `--split dev_v3` 等单独复建各划分。按题推理的窗口批次、设备和精度可能改变末位分数和排序。核对论文表格应使用第一节的冻结输出。重新评测会覆盖同名统计文件，比较前请另存结果。恢复默认后重新运行第一节的三条评测命令即可恢复看板。
 
 早期实验保留在 experiment.py、sensitivity.py、report.py、robust.py。当前论文对应 run_v3_experiments.py 与 paired_controls.py。

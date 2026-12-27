@@ -19,7 +19,7 @@ def extract(item, docs, scores, gold_index, reader, mini, bge):
     candidates = [docs[j] for j in ids]
     answers = reader.read([(q, p) for p in candidates])
     mm, _ = mini.score_pairs([q]*5, candidates)
-    bg, _ = bge.score_pairs([q]*5, candidates)
+    bg = bge.score_pairs([q]*5, candidates)[0] if bge is not None else [None]*5
     local, _ = mini.score_local_sentences(q, candidates, answers)
     groups = {}
     for i, ans in enumerate(answers):
@@ -30,6 +30,8 @@ def extract(item, docs, scores, gold_index, reader, mini, bge):
         ans.update(conflict=conflict(q, text), ce_mm=mm[i], ce_bge=bg[i],
                    ce_loc_mm=local[i], em_f1=evaluate(text, refs),
                    norm=groups.setdefault(normalized, len(groups)))
+        if bge is None:
+            del ans['ce_bge']
     if gold_index in ids:
         gold = answers[list(ids).index(gold_index)]['em_f1']
     else:

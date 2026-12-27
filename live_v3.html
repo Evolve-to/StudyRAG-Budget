@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>StudyRAG VoI-CEV · 价值引导跨语言证据核验系统</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f6f4;--card:#ffffff;--ink:#102a30;--muted:#52696f;--line:#d5e0dd;--teal:#0f5c63;--teal-bg:#e8f3f2;--amber:#b8501c;--amber-bg:#fdf0e8;--ok:#156f3f;--ok-bg:#e6f6ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Microsoft YaHei','Segoe UI',sans-serif}
+main{max-width:1360px;margin:auto;padding:20px 26px 28px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.brand{font-size:20px;font-weight:700;letter-spacing:.3px;color:var(--teal)}
+.brand span{color:var(--amber);font-weight:600;margin-left:8px;font-size:14px}
+.meta{font-size:13px;color:var(--muted)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+select,input{height:38px;border:1px solid #b9cac6;border-radius:7px;padding:0 11px;font:14px inherit;background:#fff;color:var(--ink)}
+input#q{flex:1;min-width:280px}
+button{height:38px;border:none;border-radius:7px;padding:0 16px;font:600 14px inherit;cursor:pointer;transition:.15s}
+#go{background:var(--teal);color:#fff}#go:hover{background:#0b464c}
+#more{background:var(--amber);color:#fff}#more:hover{background:#933d12}
+button:disabled{opacity:.42;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 18px}
+.card h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.tag.teal{background:var(--teal-bg);color:var(--teal)}
+.tag.amber{background:var(--amber-bg);color:var(--amber)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.ans{font-size:20px;font-weight:700;color:var(--teal);margin:6px 0 8px;word-break:break-word}
+.doc{font-size:13.5px;line-height:1.65;color:#273b40;background:#f8faf9;border:1px solid #e4ecea;border-radius:7px;padding:10px 12px;max-height:150px;overflow:auto}
+mark{background:#ffe08a;padding:1px 3px;border-radius:3px;font-weight:700}
+.kv{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.kv b{color:var(--ink)}
+.gate{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid #e6eeec;text-align:left}
+th{color:var(--muted);font-weight:600;background:#f7faf9}
+tr.picked{background:var(--teal-bg);font-weight:600}
+.verdict{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#edf6f5,#fdf4ee);border:1px solid #c7dad6;border-radius:10px;padding:11px 16px;margin-bottom:14px}
+.verdict .big{font-size:17px;font-weight:700;color:var(--ink)}
+.bottom{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 6px}
+.kpi{background:#f7faf9;border:1px solid #e2ecea;border-radius:8px;padding:10px 12px}
+.kpi .num{font-size:20px;font-weight:700;color:var(--teal)}
+.kpi .lbl{font-size:12px;color:var(--muted)}
+svg{width:100%;height:135px;display:block}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">StudyRAG · VoI-CEV <span>价值引导升级检索与交叉证据核验</span></div>
+    <div class="meta">E5-small 双塔 + mDeBERTa-v3-SQuAD2 无答案校准阅读 + Top-5 Cross-Encoder 精排与 RECONSIDER 局句核验</div>
+  </header>
+
+  <div class="bar">
+    <select id="lang" title="语种方向">
+      <option value="zh">中文提问 → 英文检索（零调参盲测 1,579 段）</option>
+      <option value="hi">印地语提问 → 英文检索（主测 1,215 段）</option>
+    </select>
+    <select id="examples" title="预设演示案例"></select>
+    <select id="ce" title="交叉核验器">
+      <option value="mminilm">mMiniLM-v2 (118M · 极速)</option>
+      <option value="bgem3">BGE-Reranker-v2-m3 (568M · 高精)</option>
+    </select>
+    <input id="q" placeholder="输入中文或印地语问题...">
+    <button id="go">① 首段阅读 + VoI 门控</button>
+    <button id="more" disabled>② 触发 Top-5 交叉核验与补读</button>
+  </div>
+
+  <div class="verdict">
+    <div class="big" id="answer">等待执行第一步检索与阅读…</div>
+    <div id="timing" class="meta">设备初始化中</div>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="first">
+      <h3><span>首段检索与无答案校准阅读（Doc 1）</span><span class="tag teal" id="t0">—</span></h3>
+      <div class="ans" id="a0">—</div>
+      <div class="doc" id="d0">点击“首段阅读 + VoI 门控”运行冻结 E5 检索与 SQuAD-2.0 阅读器。</div>
+      <div class="kv" id="m0"></div>
+    </section>
+
+    <section class="card" id="second">
+      <h3><span>预算触发式 Top-5 精排补读（Doc*）</span><span class="tag amber" id="t1">未触发</span></h3>
+      <div class="ans" id="a1">—</div>
+      <div class="doc" id="d1">仅在 VoI 门控触发或手动点击升级时，对 Top-5 候选运行交叉编码器并单段补读最优证据。</div>
+      <div class="kv" id="m1"></div>
+    </section>
+  </div>
+
+  <div class="gate">
+    <section class="card">
+      <h3><span>阶段一：事前期望信息价值（VoI）门控 & 证据图</span><span class="tag teal" id="gate_badge">待评估</span></h3>
+      <div class="kv" id="voi_kv" style="margin-top:4px;margin-bottom:8px"></div>
+      <div style="font-size:12.5px;color:var(--muted)" id="loc_box">RECONSIDER 局部证据句核验将在触发升级后显示。</div>
+    </section>
+
+    <section class="card">
+      <h3><span>阶段二：Top-5 交叉编码器精排对比</span><span class="tag amber" id="ce_badge">未调用</span></h3>
+      <table>
+        <thead><tr><th>原位次</th><th>候选维基条目</th><th>E5 双塔分</th><th>交叉核验分</th><th>选择</th></tr></thead>
+        <tbody id="top5_body"><tr><td colspan="5" style="color:#6d8084">升级后显示 Top-5 精排结果（仍仅读 1 段）</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+
+  <section class="bottom">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0;font-size:15px">离线全集配对评测回放（开发集严格校准，零测试泄漏）</h3>
+      <select id="split_sel">
+        <option value="test_v3">hi→en 主测试集（1,215 题 / 1,215 段）</option>
+        <option value="expanded_v3">hi→en 同文干扰库（1,215 题 / 2,237 段）</option>
+        <option value="blind_zhen_v3">zh→en 零调参跨语盲测（1,579 题 / 1,579 段）</option>
+      </select>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <svg id="chart" viewBox="0 0 900 135"></svg>
+  </section>
+</main>
+
+<script>
+const PRESETS = {
+  zh: [
+    {i: 862, label: '中文案例一 · Bob Brown（E5 排 #4 → VoI+CE 救回 1978）'},
+    {i: 838, label: '中文案例二 · Cyclone Nargis（E5 排 #3 → CE 救回天气预测）'},
+    {i: 263, label: '中文案例三 · Windows NT（高置信初答 → VoI 门控直接跳过）'}
+  ],
+  hi: [
+    {i: 238, label: '印地语案例一 · SPICE 与 CMMI（V2 漏纠 → V3 纠错采纳）'},
+    {i: 406, label: '印地语案例二 · 加拉帕戈斯群岛（V2 误改 → V3 门控保护）'}
+  ]
+};
+let jobId = null, statsData = null;
+
+function esc(s){return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function highlight(doc, lo, hi){
+  if(hi<=lo || lo<0 || hi>doc.length) return esc(doc);
+  return esc(doc.slice(0,lo)) + '<mark>' + esc(doc.slice(lo,hi)) + '</mark>' + esc(doc.slice(hi));
+}
+
+function populateExamples(){
+  const lang = document.getElementById('lang').value;
+  const sel = document.getElementById('examples');
+  sel.innerHTML = PRESETS[lang].map(x=>`<option value="${x.i}">${x.label}</option>`).join('');
+  loadExample();
+}
+
+async function loadExample(){
+  const lang = document.getElementById('lang').value;
+  const idx = document.getElementById('examples').value;
+  const r = await fetch(`/example?lang=${lang}&i=${idx}`).then(x=>x.json());
+  document.getElementById('q').value = r.q;
+}
+
+document.getElementById('lang').onchange = populateExamples;
+document.getElementById('examples').onchange = loadExample;
+
+document.getElementById('go').onclick = async () => {
+  const q = document.getElementById('q').value.trim();
+  const lang = document.getElementById('lang').value;
+  const ce = document.getElementById('ce').value;
+  if(!q) return;
+  document.getElementById('go').disabled = true;
+  document.getElementById('more').disabled = true;
+  document.getElementById('answer').textContent = '正在执行双塔检索与无答案校准阅读…';
+  const r = await fetch(`/start?lang=${lang}&ce=${ce}&q=${encodeURIComponent(q)}`).then(x=>x.json());
+  jobId = r.id;
+  document.getElementById('t0').textContent = `${r.title0} · E5 ${r.scores[0].toFixed(4)}`;
+  document.getElementById('a0').textContent = r.span0.text || '(无答案)';
+  document.getElementById('d0').innerHTML = highlight(r.doc0, r.span0.lo, r.span0.hi);
+  document.getElementById('m0').innerHTML =
+    `<span>无答案校正分 Δ_ans: <b>${r.span0.ans_score.toFixed(2)}</b></span>`+
+    `<span>去重分差: <b>${r.span0.distinct_margin.toFixed(2)}</b></span>`+
+    `<span>候选熵: <b>${r.span0.entropy.toFixed(2)}</b></span>`+
+    `<span>提及数: <b>${r.span0.corroboration}</b></span>`+
+    `<span>规则冲突: <b>${r.conflict0 ? '触发' : '无'}</b></span>`;
+  document.getElementById('voi_kv').innerHTML =
+    `<span>初答错险 P(y0=0): <b>${(100*r.p_err).toFixed(1)}%</b></span>`+
+    `<span>Top-5 潜能 P(2≤R≤5): <b>${(100*r.p_pool).toFixed(1)}%</b></span>`+
+    `<span>期望信息价值 VoI: <b>${r.voi.toFixed(4)}</b></span>`+
+    `<span>代理词元代价: <b>${r.proxy_cost}</b></span>`+
+    `<span>单位代价密度(VoI/千词元): <b>${(1000*r.density).toFixed(3)}</b> (门限 ${(1000*r.rho_star).toFixed(3)})</span>`;
+  const gb = document.getElementById('gate_badge');
+  gb.textContent = r.recommend_escalate ? '建议触发升级' : '首答高置信 · 建议跳过';
+  gb.className = 'tag ' + (r.recommend_escalate ? 'amber' : 'ok');
+  document.getElementById('answer').textContent = `首段回答：${r.span0.text || '(空)'}`;
+  document.getElementById('timing').textContent = `设备 ${r.device.toUpperCase()} · E5 ${r.e5_ms} ms + 首段阅读 ${r.read1_ms} ms = ${r.total_ms} ms`;
+  document.getElementById('t1').textContent = '待触发';
+  document.getElementById('a1').textContent = '—';
+  document.getElementById('d1').textContent = '点击“触发 Top-5 交叉核验与补读”执行交叉精排与单段补读。';
+  document.getElementById('m1').innerHTML = '';
+  document.getElementById('top5_body').innerHTML = r.titles.map((t,i)=>`<tr><td>#${i+1}</td><td>${esc(t)}</td><td>${r.scores[i].toFixed(4)}</td><td>—</td><td>—</td></tr>`).join('');
+  document.getElementById('ce_badge').textContent = '尚未调用';
+  document.getElementById('loc_box').textContent = '证据图路径：q → d0 → a0（未进入二阶段）';
+  document.getElementById('go').disabled = false;
+  document.getElementById('more').disabled = false;
+};
+
+document.getElementById('more').onclick = async () => {
+  if(!jobId) return;
+  document.getElementById('more').disabled = true;
+  const r = await fetch(`/expand?id=${jobId}`).then(x=>x.json());
+  document.getElementById('t1').textContent = `原 #${r.alt_rank} · ${r.alt_title}`;
+  document.getElementById('a1').textContent = r.span1.text || '(无答案)';
+  document.getElementById('d1').innerHTML = highlight(r.alt_doc, r.span1.lo, r.span1.hi);
+  document.getElementById('m1').innerHTML =
+    `<span>Δ_ans: <b>${r.span1.ans_score.toFixed(2)}</b></span>`+
+    `<span>去重分差: <b>${r.span1.distinct_margin.toFixed(2)}</b></span>`+
+    `<span>换答概率 P(swap): <b>${(100*r.p_swap).toFixed(1)}%</b> (门限 ${(100*r.tau).toFixed(0)}%)</span>`+
+    `<span>仲裁: <b>${r.swap ? '采纳补检答案' : '保留原答'}</b></span>`;
+  document.getElementById('top5_body').innerHTML = r.top5_table.map(x=>
+    `<tr class="${x.picked?'picked':''}"><td>#${x.rank}</td><td>${esc(x.title)}</td><td>${x.e5.toFixed(4)}</td><td>${x.ce.toFixed(2)}</td><td>${x.picked?'★ 补读':(x.rank===1?'首段':'跳过')}</td></tr>`
+  ).join('');
+  document.getElementById('ce_badge').textContent = `Top-5 CE ${r.ce_ms} ms`;
+  document.getElementById('loc_box').innerHTML =
+    `<b>RECONSIDER 局部句核验：</b>Doc1 局句分 <b>${r.ce_loc0.toFixed(2)}</b> vs Doc* 局句分 <b>${r.ce_loc1.toFixed(2)}</b>（+${r.loc_ms} ms）`;
+  document.getElementById('answer').textContent = `最终仲裁答案（${r.swap ? '已纠错换答' : '保留首答'}）：${r.final_answer}`;
+  document.getElementById('timing').textContent += ` ｜ 升级耗时：CE5 ${r.ce_ms} ms + 补读 ${r.read2_ms} ms + 局句 ${r.loc_ms} ms = ${r.total_expand_ms} ms`;
+};
+
+function renderStats(){
+  if(!statsData) return;
+  const ce = document.getElementById('ce').value;
+  const spName = document.getElementById('split_sel').value;
+  const sp = statsData.models[ce].splits[spName];
+  const m = sp.methods;
+  const k = sp.knapsack;
+  document.getElementById('kpis').innerHTML = [
+    {num: `${m.first.em.toFixed(2)}% → ${m.voi_cev_t5.em.toFixed(2)}%`, lbl: `20% VoI-CEV Top-5 EM (+${m.voi_cev_t5.fixes}/-${m.voi_cev_t5.losses}, p=${m.voi_cev_t5.p_mcnemar_vs_first.toFixed(4)})`},
+    {num: `${m.voi_cev_t5.avg_ms} ms/题`, lbl: `端到端均时延（全量 Top-5 CE 需 ${m.full_cev_t5.avg_ms} ms）`},
+    {num: `${k.exact_knapsack.em.toFixed(2)}% (+${k.exact_knapsack.net})`, lbl: `20% 代理词元背包（覆盖 ${k.exact_knapsack.k} 题短段）`},
+    {num: `${m.voi_cev_t5_40.em.toFixed(2)}% (+${m.voi_cev_t5_40.net})`, lbl: `40% 预算（保留全量增益的 ${(100*m.voi_cev_t5_40.net/Math.max(1,m.full_cev_t5.net)).toFixed(1)}%）`}
+  ].map(x=>`<div class="kpi"><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div></div>`).join('');
+
+  const pts = sp.curve;
+  const minY = Math.floor(Math.min(...pts.map(p=>p.em)) - 1);
+  const maxY = Math.ceil(Math.max(...pts.map(p=>p.em)) + 1);
+  const px = p => 55 + (p.budget_pct / 100) * 810;
+  const py = p => 112 - ((p.em - minY) / Math.max(1, maxY - minY)) * 92;
+  const dPath = pts.map((p,i)=>(i?'L':'M')+px(p).toFixed(1)+','+py(p).toFixed(1)).join(' ');
+  const dots = pts.map(p=>`<circle cx="${px(p).toFixed(1)}" cy="${py(p).toFixed(1)}" r="4" fill="#0f5c63"/><text x="${px(p).toFixed(1)}" y="${(py(p)-8).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#102a30">${p.em.toFixed(1)}%</text><text x="${px(p).toFixed(1)}" y="128" text-anchor="middle" font-size="10.5" fill="#52696f">${p.budget_pct}%</text>`).join('');
+  document.getElementById('chart').innerHTML =
+    `<line x1="55" y1="112" x2="865" y2="112" stroke="#c8d6d3"/>`+
+    `<path d="${dPath}" fill="none" stroke="#0f5c63" stroke-width="2.4"/>`+ dots;
+}
+
+document.getElementById('split_sel').onchange = renderStats;
+document.getElementById('ce').addEventListener('change', renderStats);
+
+fetch('/stats').then(r=>r.json()).then(d=>{statsData=d; renderStats();});
+populateExamples();
+</script>
+</body>
+</html>

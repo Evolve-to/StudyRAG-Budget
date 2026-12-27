@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><title>StudyRAG · 证据与答案</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{background:#f4f5f0;margin:0;color:#133539;font:17px/1.55 'Microsoft YaHei',sans-serif}main{max-width:1270px;margin:auto;padding:28px}
+nav,.line,form{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{border-bottom:1px solid #bbccc7;padding-bottom:12px}nav b{font:700 27px Georgia}small,label{color:#48685e;font-size:15px}
+h1{font-size:32px;margin:24px 0 10px}h2{margin:0;font-size:21px}
+button,input,select{font:inherit;padding:12px;border:1px solid #b1c5bf;border-radius:6px;background:white;color:#163a3b}
+button{background:#076560;color:white;cursor:pointer;white-space:nowrap;padding:13px 25px;border:none}button:hover{background:#0f4744}
+button:disabled{background:#d8e4e0;color:#587770;cursor:default}input{flex:1;min-width:10px;font-size:21px}
+#msg{padding-top:12px;min-height:40px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:12px 0 18px}
+article,section{border:1px solid #d8e0db;border-radius:10px;padding:20px 24px;background:white}article{border-top:4px solid #076560;min-height:267px;min-width:0}article+article{border-top-color:#b26a27}
+strong{font:bold 26px 'Times New Roman';color:#006157}p{margin:7px 0}.passage{font:18px/1.5 'Times New Roman';height:87px;overflow:auto}mark{background:#ffe5ab}select{padding:6px 12px}
+#answer{padding:12px 20px;color:white;background:#114542;border-radius:7px;margin-bottom:18px;font-size:20px}
+#data{display:grid;grid-template-columns:repeat(5,1fr);margin-top:14px}
+#data div{border-left:1px solid #cfdbd6;padding-left:20px}
+#data b{font:bold 26px Georgia;display:block}
+@media(max-width:760px){.grid{grid-template-columns:1fr}form,nav,.line{flex-wrap:wrap}#data{grid-template-columns:repeat(2,1fr)}}
+</style><main>
+<nav><b>StudyRAG　/　Evidence</b><small>MLQA　 ·　印地语问题 / 英文证据　 ·　 E5 + mBERT</small></nav>
+<h1>多读一段，答案会变吗？</h1>
+<form><select id="examples" aria-label="切换示例"><option value="947">问题一</option><option value="238">问题二</option></select><input id="q" aria-label="问题" required maxlength="256"><button id="go">读取首段</button><button type="button" disabled id="more">追加第二段</button></form>
+<div id="msg">从 1,215 篇英文文章中检索，先读取最相关的一段。</div>
+<div class="grid"><article id="first">等待检索</article><article id="second">按需追加阅读</article></div>
+<div id="answer">当前回答　—</div>
+<section><div class="line"><h2>全样本回放　<small>1,215 题 · 按第二名命中概率分配</small></h2><label>可追加的题目比例　<select id="budget" aria-label="预算"></select></label></div><div id="data"></div></section>
+<p><small>上方为实时阅读。下方为固定测试集统计，改对与改错均对照首段答案，按英文完全匹配计分。</small></p>
+</main><script>
+const $=id=>document.getElementById(id), get=async url=>{let r=await fetch(url);if(!r.ok)throw Error();return r.json()};
+let job,curve;function reset(){job=null;$('more').disabled=true;$('first').textContent='等待检索';$('second').textContent='按需追加阅读';$('answer').textContent='当前回答　—';$('msg').textContent='从 1,215 篇英文文章中检索，先读取最相关的一段。'}
+async function example(){reset();$('q').value=await get('/example?i='+$('examples').value)}
+$('examples').onchange=example;$('q').oninput=reset;
+function display(id,r,rank){let a=$(id);a.innerHTML='<div class="line"><h2></h2><small></small></div><p><strong></strong></p><div class="passage"></div><p><small></small></p>';
+a.querySelector('h2').textContent='0'+rank+'　'+r.title;a.querySelector('small').textContent='相似度 '+job.score[rank-1].toFixed(4);
+a.querySelector('strong').textContent=r.span.text;
+let m=document.createElement('mark');m.textContent=r.span.text;let p=a.querySelector('.passage');p.append(r.doc.slice(0,r.span.lo),m,r.doc.slice(r.span.hi));p.scrollTop=m.offsetTop-p.offsetTop-26;
+a.querySelector('p small').textContent='候选正确概率估计 '+(100*r.confidence).toFixed(1)+'%　 ·　 '+r.ms+' ms　 ·　 '+(r.edges[rank*3-1][2]?'数值类型冲突':'未触发数值冲突')}
+function busy(state){for(let id of ['go','q','examples'])$(id).disabled=state}
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();reset();busy(true);$('msg').textContent='正在检索与抽取…';try{job=await get('/start?q='+encodeURIComponent($('q').value));display('first',job,1);$('msg').textContent='前两段分差 '+(job.score[0]-job.score[1]).toFixed(4)+'　 ·　 标注段落排第二的估计概率 '+(job.value*100).toFixed(1)+'%';$('answer').textContent='首段回答　'+job.span.text;$('more').disabled=false}catch{$('msg').textContent='请检查服务，或缩短问题后重试。'}finally{busy(false)}};
+$('more').onclick=async()=>{busy(true);$('more').disabled=true;try{let r=await get('/expand?id='+job.id);display('second',r,2);$('answer').textContent=(r.swap?'采用第二段答案':'保留首段答案')+'　'+r.answer}catch{$('msg').textContent='请重新检索。'}finally{busy(false)}};
+function update(){let r=curve.find(x=>x[0]==$('budget').value);$('data').replaceChildren();for(let [l,v] of [['追加题数',r[1]],['标注段落命中',r[3]],['改对',r[5]],['改错',r[6]],['完全匹配率',r[8].toFixed(2)+'%']]){let d=document.createElement('div');d.textContent=l;let b=document.createElement('b');b.textContent=v;d.append(b);$('data').append(d)}}
+get('/stats').then(r=>{curve=r.curve;for(let x of curve)$('budget').add(new Option(x[0]+'%',x[0]));$('budget').value='20';update()});$('budget').onchange=update;example()
+</script></html>
+

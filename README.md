@@ -85,4 +85,4 @@ Remove-Item Env:STUDYRAG_FEATURES
 
 限量检查写入 smoke_features，不能用作完整评测。全量结果写入 rebuilt，原 v3_data 保持不变。可用 `--split dev_v3` 等单独复建各划分。按题推理的窗口批次、设备和精度可能改变末位分数和排序。核对论文表格应使用第一节的冻结输出。重新评测会覆盖同名统计文件，比较前请另存结果。恢复默认后重新运行第一节的三条评测命令即可恢复看板。
 
-早期实验保留在 experiment.py、sensitivity.py、report.py、robust.py。当前论文对应 run_v3_experiments.py 与 paired_controls.py。
+早期实验保留在 experiment.py、sensitivity.py、report.py、robust.py。当前论文对应 run_v3_experiments.py、paired_controls.py、budget_paths.py 与 path_analysis.py。

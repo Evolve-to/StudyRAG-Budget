@@ -7,22 +7,52 @@ from run_v3_experiments import load_split
 from voi_policy import VoICEVPolicy, pack_arrays
 
 
+MODES = {"wide", "deep", "conflict", "support", "unresolved"}
+
+
+def second_mask(d, mode, alt=None):
+    if mode not in MODES:
+        raise ValueError("Invalid mode")
+    n = len(d["rank"])
+    if alt is None:
+        alt = np.argsort(-d["ce"][:, 1:], kind="stable")[:, :2] + 1
+    if mode == "wide":
+        return np.zeros(n, dtype=bool)
+    if mode == "deep":
+        return np.ones(n, dtype=bool)
+    if mode == "conflict":
+        return np.array(
+            [d["norms"][i][0] != d["norms"][i][alt[i, 0]] for i in range(n)],
+            dtype=bool,
+        )
+    idx = np.arange(n)
+    if mode == "support":
+        return d["ce"][idx, alt[:, 1]] > d["ce"][:, 0]
+    return np.maximum(d["ans_sc"][:, 0], d["ans_sc"][idx, alt[:, 0]]) < 0
+
+
+def capacity(d, mode):
+    """Exact maximum usable passage budget for a given strategy on dataset d."""
+    return len(d["rank"]) + int(second_mask(d, mode).sum())
+
+
 def schedule(d, pol, budget, mode, priority="risk"):
     if priority not in {"risk", "value"}:
         raise ValueError("Unknown priority")
+    if isinstance(budget, bool) or not isinstance(budget, (int, np.integer)):
+        raise ValueError("Budget must be an integer")
+    budget = int(budget)
+    if mode not in MODES:
+        raise ValueError("Invalid allocation")
     risk, _ = pol.stage1_probs(d)
     if priority == "value":
         risk = pol.voi_scores(d)
     n = len(risk)
-    if mode not in {
-        "wide",
-        "deep",
-        "conflict",
-        "support",
-        "unresolved",
-    } or not 0 <= budget <= (2 * n if mode == "deep" else n):
-        raise ValueError("Invalid allocation")
     alt = np.argsort(-d["ce"][:, 1:], kind="stable")[:, :2] + 1
+    can_second = second_mask(d, mode, alt)
+    cap = n + int(can_second.sum())
+    if not 0 <= budget <= cap:
+        raise ValueError("Invalid allocation")
     depth = np.zeros(n, dtype=int)
     left = budget
     for i in np.argsort(-risk, kind="stable"):
@@ -30,21 +60,13 @@ def schedule(d, pol, budget, mode, priority="risk"):
             break
         depth[i] = 1
         left -= 1
-        if left and (
-            (
-                mode == "unresolved"
-                and max(d["ans_sc"][i, 0], d["ans_sc"][i, alt[i, 0]]) < 0
-            )
-            or (mode == "support" and d["ce"][i, alt[i, 1]] > d["ce"][i, 0])
-            or mode == "deep"
-            or (mode == "conflict" and d["norms"][i][0] != d["norms"][i][alt[i, 0]])
-        ):
+        if left and can_second[i]:
             depth[i] += 1
             left -= 1
     return alt, depth
 
 
-def replay(d, pol, budget, mode, priority="risk"):
+def choose(d, pol, budget, mode, priority="risk"):
     alt, depth = schedule(d, pol, budget, mode, priority)
     # Vectorized counterfactual scores. Only paid pairs enter the decision.
     scores = np.column_stack([pol.swap_probs(d, col) for col in alt.T])
@@ -54,6 +76,13 @@ def replay(d, pol, budget, mode, priority="risk"):
     scores[~(ok & paid)] = -np.inf
     idx = np.arange(len(depth))
     pick = np.where(scores.max(1) > pol.tau, alt[idx, scores.argmax(1)], 0)
+    return alt, depth, pick
+
+
+def replay(d, pol, budget, mode, priority="risk"):
+    alt, depth, pick = choose(d, pol, budget, mode, priority)
+    paid = depth[:, None] > np.arange(2)
+    idx = np.arange(len(depth))
     correct = d["em"].astype(bool)
     first = correct[:, 0]
     last = correct[idx, pick]

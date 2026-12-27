@@ -1,8 +1,8 @@
 import copy
 import unittest
 import numpy as np
-from budget_paths import schedule, replay, pilot
-from path_analysis import evaluate, load_split, VoICEVPolicy
+from budget_paths import capacity, schedule, replay, pilot
+from path_analysis import eval_f1, evaluate, load_split, VoICEVPolicy
 
 
 class TestPaths(unittest.TestCase):
@@ -34,6 +34,36 @@ class TestPaths(unittest.TestCase):
         np.testing.assert_array_equal(a[:, -1], a[:, -2])
         with self.assertRaises(ValueError):
             schedule(self.d, self.pol, -1, "deep")
+        for bad in (243.0, 1.5, True, False, None, "10"):
+            with self.assertRaises(ValueError):
+                schedule(self.d, self.pol, bad, "wide")
+        _, depth_np = schedule(self.d, self.pol, np.int64(243), "wide")
+        self.assertEqual(depth_np.sum(), 243)
+
+    def test_capacity_bounds(self):
+        n = len(self.d["rank"])
+        self.assertEqual(capacity(self.d, "wide"), n)
+        self.assertEqual(capacity(self.d, "deep"), 2 * n)
+        for mode in ["wide", "deep", "conflict", "support", "unresolved"]:
+            cap = capacity(self.d, mode)
+            self.assertGreaterEqual(cap, n)
+            self.assertLessEqual(cap, 2 * n)
+            _, depth_max = schedule(self.d, self.pol, cap, mode)
+            self.assertEqual(int(depth_max.sum()), cap)
+            with self.assertRaises(ValueError):
+                schedule(self.d, self.pol, cap + 1, mode)
+            if cap > n:
+                _, depth_mid = schedule(self.d, self.pol, n + 1, mode)
+                self.assertEqual(int(depth_mid.sum()), n + 1)
+
+    def test_f1_and_oracle_upper_bound(self):
+        r = evaluate(self.d, self.pol, 0.2)
+        wide_net = r["wide"][0][4] - r["wide"][0][5]
+        deep_ub = r["deep"][0][2] + r["deep"][0][3]
+        self.assertEqual(wide_net - deep_ub, 15)
+        f1 = eval_f1(self.d, self.pol, 0.2)
+        self.assertGreater(f1["wide"][0], f1["deep"][0])
+        self.assertGreater(f1["deep"][0], f1["base"])
 
     def test_matched(self):
         r = evaluate(self.d, self.pol, 0.2)

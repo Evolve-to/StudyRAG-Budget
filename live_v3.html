@@ -590,10 +590,10 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
     <!-- ==================== VIEW 4: EVALUATION & ABLATION ==================== -->
     <section class="view" id="view-eval">
       <div class="subtabs" id="eval_subtabs" style="margin-top:0">
-        <button class="subtab active" data-esub="main">主对比与等时延检验</button>
-        <button class="subtab" data-esub="mbert">旧版 mBERT 控制变量消融</button>
+        <button class="subtab active" data-esub="main">主要结果与估算时延</button>
+        <button class="subtab" data-esub="mbert">固定阅读器对照</button>
         <button class="subtab" data-esub="sens">30 次开发集重抽样稳定性</button>
-        <button class="subtab" data-esub="course">五次课程实验衔接与耗时</button>
+        <button class="subtab" data-esub="course">组件耗时</button>
       </div>
 
       <div class="subpanel active" id="esub-main">
@@ -662,24 +662,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
       <div class="subpanel" id="esub-course">
         <div style="font-size:13px;color:var(--muted);margin-bottom:12px">RTX 5060 Laptop GPU（CUDA BF16，100 题预热实测均值）单组件延迟拆分</div>
         <div class="kpi-strip" id="lat_strip" style="margin-bottom:24px"></div>
-        <div style="font-size:13.5px;font-weight:600;margin-bottom:10px">与《人工智能》前序五次课程实验的方法衔接与演进</div>
-        <table class="booktabs">
-          <thead>
-            <tr>
-              <th style="width:152px">前序实验</th>
-              <th style="width:215px">原有核心技术</th>
-              <th style="width:255px">暴露的主要瓶颈</th>
-              <th>本文 VoI-CEV 融合演进</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td><b>实验一 · 知识表示</b></td><td>三元组图谱与产生式规则</td><td>规则前提固定、缺少实体规范化去重</td><td>发展为字符偏移级规范化答案证据图，消除重复提及分差坍塌</td></tr>
-            <tr><td><b>实验二 · 不确定推理</b></td><td>规则软融合与 D-S 冲突证据折扣</td><td>冲突系数未针对跨语言换答误改校准</td><td>演化为双语类型冲突弱先验特征 + 去位次偏置非对称贝叶斯仲裁</td></tr>
-            <tr><td><b>实验三 · 启发式搜索</b></td><td>BFS / A* / GA 与辅助 MCTS</td><td>固定节点预算忽视异构段落词元代价</td><td>重构为代理词元精确 0-1 背包动态规划与在线边际密度门限 ρ*</td></tr>
-            <tr><td><b>实验四 · 小样本校准</b></td><td>原型分类、特征校准与本地部署</td><td>小样本分布偏移易导致校准低于基线</td><td>冻结骨干 + 507 题分组轻量校准，配 30 次重抽样与零调参盲测</td></tr>
-            <tr class="picked"><td><b>实验五 · StudyRAG</b></td><td>低资源跨语言补检复问原型 (V2)</td><td>仅读第 2 段、无答案缺校准、缺跨段核验</td><td>三阶段解耦 VoI-CEV 框架与 RTX 5060 实时交互系统</td></tr>
-          </tbody>
-        </table>
+
       </div>
     </section>
   </div>

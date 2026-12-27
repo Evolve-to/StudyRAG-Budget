@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudyRAG · 跨语言证据检索</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#122f32;font:17px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1190px;margin:auto;padding:32px}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:18px}
+nav{padding-bottom:15px;border-bottom:1px solid #adbfba}nav b{font:700 25px Georgia}small,label{color:#426461;font-size:15px}
+h1{font:700 34px/1.3 "Microsoft YaHei";margin:25px 0 8px}h2{margin:0 0 13px;font-size:21px}input,button{font:inherit}
+button{background:#086561;border:0;border-radius:6px;padding:12px 26px;color:white;cursor:pointer;white-space:nowrap}
+button:hover{background:#114342}input[type=text]{width:100%;font-size:21px;border:1px solid #b7c9c3;padding:12px 18px;border-radius:6px}
+section{background:white;border:1px solid #d6ded9;padding:22px 26px;border-radius:10px;margin-top:17px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}input[type=range]{width:100%;accent-color:#08706a}
+strong{font-size:29px;color:#00675e;font-family:Georgia}p{margin:7px 0}.hit{font:17px/1.5 Georgia;max-height:105px;overflow:auto;color:#425355}
+#status{margin-top:12px}#results section+section{border-top:4px solid #b87532} #results section:first-child{border-top:4px solid #08706a}
+.bar{height:9px;background:#dfeae6;margin:10px 0;border-radius:9px}.bar div{height:100%;background:#08706a;border-radius:9px}
+#swap{padding:6px 12px;font-size:15px} @media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:16px}}
+</style><main><nav><b>StudyRAG <span style="color:#08706a">/ Budget</span></b><small>MLQA　 印地语 → 英语　 ·　 Multilingual E5</small></nav>
+<h1>第二段证据，留给哪些问题？</h1><p>输入问题，实时检索 1,215 篇英文文章。下方可回放不同预算下的实验结果。</p>
+<form class="line" id="form"><input type="text" id="q" aria-label="检索问题" maxlength="512" required><button>检索证据</button></form>
+<div id="status"></div><div class="grid" id="results"></div>
+<div class="grid"><section><div class="line"><h2>留出集 · 第二段分配比例</h2><strong id="pct"></strong></div>
+<input type="range" min="0" max="100" value="20" step="5" aria-label="预算" id="slider">
+<div id="stats"></div></section>
+<section><div class="line"><h2>历史问答 · 400 题回放</h2><button id="swap">切换为全量复问</button></div><div id="replay"></div></section></div>
+<p><small>检索命中以标注段落为准。历史回放使用 StudyRAG V2 的逐题记录，纠错统计在拒答前计算。</small></p></main>
+<script>
+const el=id=>document.getElementById(id),get=async url=>{let r=await fetch(url);if(!r.ok)throw Error();return r.json()};
+let all=false;
+async function update(){let p=el('slider').value,b=await get('/budget?p='+p);if(p!==el('slider').value)return;
+el('pct').textContent=p+'%';let rate=x=>(100*(b.base+x)/b.n).toFixed(2)+'%';
+el('stats').innerHTML='<p>追加 '+b.k+' 段，找回 <strong>'+b.gain+'</strong> 个标注段落</p>按分差分配　<b>'+rate(b.gain)+'</b><div class="bar"><div style="width:'+rate(b.gain)+'"></div></div>随机分配期望　'+rate(b.expected)+'　 ·　 单段 '+rate(0)}
+async function replay(){let r=await get('/replay?all='+Number(all));el('swap').textContent=all?'切换为定向复问':'切换为全量复问';
+el('replay').innerHTML='<p>复问 <strong>'+r.n+'</strong> 题　 ·　 平均 '+r.tokens+' 词元 / 题</p>'+['筛选前','筛选后'].map((v,i)=>{let x=i?r.after:r.before;return '<p>'+v+'　　 改对 <b>'+x[0]+'</b> 题　　 改错 <b>'+x[1]+'</b> 题</p>'}).join('')}
+el('slider').oninput=update;el('swap').onclick=()=>{all=!all;replay()};
+el('form').onsubmit=async e=>{e.preventDefault();el('status').textContent='检索中…';try{let r=await get('/search?q='+encodeURIComponent(el('q').value));el('status').textContent='前两段相似度差 '+r.gap.toFixed(5)+'　 ·　 本次在线检索 '+r.ms+' ms';
+el('results').replaceChildren(...r.hits.map((v,i)=>{let s=document.createElement('section'),h=document.createElement('h2'),t=document.createElement('div');h.textContent='0'+(i+1)+'　'+v.title+'　 '+v.score.toFixed(4);t.className='hit';t.textContent=v.text;s.append(h,t);return s}))}catch{el('status').textContent='检索失败，请检查输入或本地服务。'}};
+get('/example').then(v=>el('q').value=v);update();replay()
+</script></html>

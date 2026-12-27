@@ -2,7 +2,6 @@
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from urllib.parse import urlsplit,parse_qs
 from common import *
-from fresh import Encoder
 from report import select
 import numpy as np
 import time
@@ -62,6 +61,7 @@ if __name__=='__main__':
     pool=load(W/'pool.json')
     assert [x['id'] for x in pool]==[v['id'] for v in held]
     docs=np.load(W/'docs.npy')
+    from fresh import Encoder
     enc=Encoder()
     print('http://127.0.0.1:8765',flush=True)
     HTTPServer(('127.0.0.1',8765),Handler).serve_forever()

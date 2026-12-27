@@ -7,6 +7,7 @@ comparisons, proxy-token knapsack tables, and 30-trial dev subsampling stability
 `experiments/v3_summary.json`.
 """
 import json
+import os
 from pathlib import Path
 import numpy as np
 from scipy.stats import binomtest
@@ -25,7 +26,8 @@ from voi_policy import (
     stage1_features_v3,
 )
 
-DATA_DIR = Path(__file__).resolve().parent / 'v3_data'
+REFERENCE_DIR = Path(__file__).resolve().parent / 'v3_data'
+DATA_DIR = Path(os.environ.get('STUDYRAG_FEATURES', REFERENCE_DIR))
 
 # Measured single-query wall-clock latency on local RTX 5060 BF16 + CPU ONNX E5 (ms/query, 100-query mean)
 LATENCY_MS = dict(e5=3.15, reader=23.14, mminilm_top5=10.29, bgem3_top5=55.84, mminilm_loc2=1.80)
@@ -131,7 +133,7 @@ def paired_compare(em0, f10, key_a, alt_a_em, alt_a_f1, sw_a,
 
 def run_mbert_ablation() -> dict:
     """Reproduce V2 mBERT-XQuAD-v1 vs adding our CEV arbiter (isolating arbiter effect alone)."""
-    mbert_file = DATA_DIR / 'mbert_cev_ablation.json'
+    mbert_file = REFERENCE_DIR / 'mbert_cev_ablation.json'
     if not mbert_file.exists():
         return {}
     blob = load(mbert_file)

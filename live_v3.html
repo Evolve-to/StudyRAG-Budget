@@ -325,7 +325,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
     <header class="topbar">
       <div class="crumb">
         <h1 id="view_title">实时问答检索</h1>
-        <span id="view_desc">阶段一零精排门控，按需触发 Top-5 交叉核验与单段补读</span>
+        <span id="view_desc">按单位成本价值建议补读，启用 MiniLM 局部句核验</span>
       </div>
       <div class="top-controls">
         <div class="seg" id="lang_seg" title="切换提问语种与检索语料">
@@ -374,7 +374,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
             <span class="qr-tag blue">排 #4 跨位救回</span>
             <div>
               <div class="qr-q">布朗哪一年被提拔为主任？</div>
-              <div class="qr-sub">zh→en 零调参盲测 #862 · 首段误检且触发年份冲突，Top-5 交叉精排救回 Bob Brown → 1978</div>
+              <div class="qr-sub">zh→en 迁移测试 #862 · 首段误检且触发年份冲突，Top-5 交叉精排救回 Bob Brown → 1978</div>
             </div>
             <span class="qr-go">运行实测 →</span>
           </button>
@@ -382,7 +382,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
             <span class="qr-tag ok">高置信跳过</span>
             <div>
               <div class="qr-q">谁创造了Windows NT？</div>
-              <div class="qr-sub">zh→en 零调参盲测 #263 · 首段高置信命中 Microsoft（VoI = 0.0001），门控直接跳过精排</div>
+              <div class="qr-sub">zh→en 迁移测试 #263 · 首段高置信命中 Microsoft（VoI = 0.0001），门控直接跳过精排</div>
             </div>
             <span class="qr-go">运行实测 →</span>
           </button>
@@ -526,7 +526,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
           <div class="seg" id="lab_split_seg">
             <button class="active" data-split="test_v3">hi→en 主测试集 (1,215)</button>
             <button data-split="expanded_v3">hi→en 同文干扰库 (2,237)</button>
-            <button data-split="blind_zhen_v3">zh→en 零调参盲测 (1,579)</button>
+            <button data-split="blind_zhen_v3">zh→en 迁移测试 (1,579)</button>
           </div>
         </div>
         <div class="slider-wrap">
@@ -602,7 +602,7 @@ table.booktabs tbody tr.selected-row{background:#eef2f7}
           <div class="seg" id="eval_split_seg">
             <button class="active" data-esplit="test_v3">hi→en 主测</button>
             <button data-esplit="expanded_v3">hi→en 干扰库</button>
-            <button data-esplit="blind_zhen_v3">zh→en 盲测</button>
+            <button data-esplit="blind_zhen_v3">zh→en 迁移测试</button>
           </div>
         </div>
         <table class="booktabs">
@@ -684,7 +684,7 @@ const PRESETS = {
 
 const CASE_STUDIES = [
   {
-    id: 'zh862', lang: 'zh', idx: 862, badge: '零调参盲测 · 排 #4 救回',
+    id: 'zh862', lang: 'zh', idx: 862, badge: '迁移测试 · 排 #4 救回',
     title: 'zh#862 · Bob Brown',
     q: '布朗哪一年被提拔为主任？',
     gold: '1978',
@@ -732,7 +732,7 @@ const CASE_STUDIES = [
     ]
   },
   {
-    id: 'zh838', lang: 'zh', idx: 838, badge: '零调参盲测 · 排 #3 救回',
+    id: 'zh838', lang: 'zh', idx: 838, badge: '迁移测试 · 排 #3 救回',
     title: 'zh#838 · Cyclone Nargis',
     q: '气象学家预测哪种天气将出现在印度海岸？',
     gold: 'Strong waves and gusty winds',
@@ -769,11 +769,11 @@ const CASE_STUDIES = [
   },
   {
     id: 'zh1367', lang: 'zh', idx: 1367, badge: '边界案例 · 直译术语漂移',
-    title: 'zh#1367 · TRISO 燃料颗粒（盲测唯一 20% 误改）',
+    title: 'zh#1367 · TRISO 燃料颗粒（迁移测试唯一 20% 误改）',
     q: '是谁最初制造了三重燃料颗粒？',
     gold: 'the United Kingdom',
     v2: '跨语言直译专有名词在双塔与阅读器间普遍存在词面失配风险。',
-    v3: '中文“三重燃料颗粒”对应英文缩写 “TRISO fuel particles”，跨语词面落差导致 mDeBERTa 虽然在首段答对了 “United Kingdom”，却给出 −14.71 低分进而触发换答（盲测 20% 预算仅此 1 例误改，+60/−1）。',
+    v3: '中文“三重燃料颗粒”对应英文缩写 “TRISO fuel particles”，跨语词面落差导致 mDeBERTa 虽然在首段答对了 “United Kingdom”，却给出 −14.71 低分进而触发换答（迁移测试 20% 预算仅此 1 例误改，+60/−1）。',
     rows: [
       ['E5 首段 (#1)', 'Nuclear fuel', 'United Kingdom（正确）', 'Δ_ans = −14.71（直译术语失配低估）'],
       ['二阶段误换 (#3)', '干扰发明条目', 'Thomas Midgley, Jr.', '未来方向：跨语言专名术语对齐'],
@@ -782,10 +782,10 @@ const CASE_STUDIES = [
 ];
 
 const VIEW_META = {
-  qa: ['实时问答检索', '阶段一零精排门控，按需触发 Top-5 交叉核验与单段补读'],
-  budget: ['预算与背包模拟', '交互调节升级预算比例，观察帕累托前沿与 0-1 代理词元背包收益'],
-  cases: ['典型案例对照', '逐环节剖析 V2 经典失误与零调参中文盲测案例，支持一键实时复跑'],
-  eval: ['评测总览与消融', '全量配对统计、等时延检验、旧版 mBERT 控制变量及 30 次重抽样稳定性']
+  qa: ['实时问答检索', '按单位成本价值建议补读，启用 MiniLM 局部句核验'],
+  budget: ['预算与背包模拟', '离线评测 · 按题数分配补读名额，默认不使用局部句核验'],
+  cases: ['典型案例对照', '逐环节剖析 V2 经典失误与零调参中文迁移测试案例，支持一键实时复跑'],
+  eval: ['评测总览与消融', '全量配对统计、等估算时延检验、旧版 mBERT 控制变量及 30 次重抽样稳定性']
 };
 
 let state = {
@@ -909,7 +909,8 @@ function updateGateUI(){
   const dens1k = 1000 * r.density;
   const rho1k = parseFloat(document.getElementById('rho_slider').value);
   document.getElementById('rho_val').textContent = rho1k.toFixed(3);
-  const trig = dens1k >= rho1k;
+  const trig = rho1k.toFixed(3) === (1000 * r.rho_star).toFixed(3)
+    ? r.recommend_escalate : dens1k >= rho1k;
 
   const maxScale = Math.max(2.5, dens1k * 1.15);
   document.getElementById('gate_bar_fill').style.width = Math.min(100, (dens1k / maxScale) * 100).toFixed(1) + '%';
@@ -965,7 +966,7 @@ async function runStage1(){
   const ansCls = r.span0.ans_score < 0 ? 'danger' : (r.span0.ans_score > 6 ? 'ok' : '');
   document.getElementById('voi_metrics').innerHTML = `
     <div class="metric-item"><span class="k">无答案校正分 Δ<sub>ans</sub></span><span class="v ${ansCls}">${r.span0.ans_score.toFixed(2)}</span></div>
-    <div class="metric-item"><span class="k">初答错险 P(y₁=0)</span><span class="v">${(100*r.p_err).toFixed(1)}%</span></div>
+    <div class="metric-item"><span class="k">初答出错风险 P(y₁=0)</span><span class="v">${(100*r.p_err).toFixed(1)}%</span></div>
     <div class="metric-item"><span class="k">Top-5 潜能 P(2≤R≤5)</span><span class="v">${(100*r.p_pool).toFixed(1)}%</span></div>
     <div class="metric-item"><span class="k">期望信息价值 VoI</span><span class="v">${r.voi.toFixed(4)}</span></div>
     <div class="metric-item"><span class="k">代理词元 / 冲突</span><span class="v ${r.conflict0?'warn':''}">${r.proxy_cost} tok · ${r.conflict0?'触发':'无'}</span></div>
@@ -1245,7 +1246,7 @@ function renderBudgetLab(){
     {k:'完全匹配率 EM', v:`${pt.em.toFixed(2)}%`, sub:`较首段 ${(pt.em-first.em>=0?'+':'')+(pt.em-first.em).toFixed(2)} pp`},
     {k:'词级 F1', v:`${pt.f1.toFixed(2)}%`, sub:`标注段落上界 ${sp.methods.gold_only.em.toFixed(1)}% EM`},
     {k:'改对 / 改错', v:`+${pt.fixes} / -${pt.losses}`, sub:`净增 ${pt.net>=0?'+':''}${pt.net} 题`},
-    {k:'端到端均耗时', v:`${pt.avg_ms.toFixed(2)} ms`, sub:`含 E5 + 首读 + 升级均摊`},
+    {k:'估算平均耗时', v:`${pt.avg_ms.toFixed(2)} ms`, sub:`组件均值按预算折算`},
     {k:'实际追加词元', v:`${(pt.read_tok/1000).toFixed(1)}k`, sub:`CE 词元 ${(pt.ce_tok/1000).toFixed(0)}k`}
   ].map(x=>`<div class="kpi-cell"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="sub">${x.sub}</div></div>`).join('');
 
@@ -1323,7 +1324,7 @@ function renderBudgetLab(){
   document.getElementById('knap_note').innerHTML =
     `<b>资源与漂移透明说明：</b>20% 代理词元硬上限 B = <b>${sp.knapsack.proxy_limit.toLocaleString()}</b>；`+
     `精确 0-1 背包覆盖 <b>${ek.k}</b> 题短段高价值问句（+${ek.net} 净增，EM <b>${ek.em.toFixed(2)}%</b>），实际阅读词元较固定 20% 题数${tokDiff>=0?'减少':'增加'} <b>${Math.abs(tokDiff).toLocaleString()}</b> tok。`+
-    `在线固定门限 ρ* = 0.000551（DEV 标定）在本集实际触发率为 <b>${on.pct.toFixed(1)}%</b>（${state.labSplit==='blind_zhen_v3'?'因中文首段 R@1=39.27% 显著低于印地语而自然漂移，流式部署建议配滑动窗口分位数反馈':'略高于 20% 目标，批量调度建议用 0-1 背包/密度贪心硬控预算'}）。`;
+    `开发集门限下，实际补读比例为 <b>${on.pct.toFixed(1)}%</b>。门限按开发集预计词元量标定，不能保证新问题的补读比例为 20%。`;
 }
 
 /* ---------- VIEW 3: CASE STUDIES ---------- */
@@ -1386,7 +1387,7 @@ function renderEvalView(){
     ['仅首段阅读 (First-Only)', 'first', false],
     ['Gap + 原跨度 Top-2 (20%)', 'gap_raw_t2', false],
     ['V2 校准 Top-2 (20%)', 'v2_cal_t2', false],
-    [`V2 校准等时延 Top-2 (${sp.eqlat_top2_pct}%)`, 'v2_cal_t2_eqlat', false],
+    [`V2 校准等估算时延 Top-2 (${sp.eqlat_top2_pct}%)`, 'v2_cal_t2_eqlat', false],
     ['VoI + NoCE Top-2 (20%)', 'voi_noce_t2', false],
     ['VoI-CEV Top-2 (20%)', 'voi_cev_t2', false],
     ['Gap + Top-5 CE (20%)', 'gap_cev_t5', false],
@@ -1414,7 +1415,7 @@ function renderEvalView(){
   document.getElementById('eval_paired_note').innerHTML =
     `<b>配对统计检验（VoI-CEV Top-5 20%）：</b>`+
     `相对 V2 校准 Top-2（20%）净胜 <b>+${c.vs_v2_cal_t2.net}</b> 题（+${c.vs_v2_cal_t2.delta_em_pp} pp，McNemar p = <b>${c.vs_v2_cal_t2.p_mcnemar}</b>，5,000 次重排 Bootstrap 95% CI [${c.vs_v2_cal_t2.ci95_em_pp.join(', ')}]）；`+
-    `相对严格等时延 V2 Top-2（${sp.eqlat_top2_pct}%）净胜 <b>${c.vs_v2_eqlat.net>=0?'+':''}${c.vs_v2_eqlat.net}</b> 题（p = <b>${c.vs_v2_eqlat.p_mcnemar}</b>，CI [${c.vs_v2_eqlat.ci95_em_pp.join(', ')}]）。`;
+    `相对等估算时延 V2 Top-2（${sp.eqlat_top2_pct}%）净胜 <b>${c.vs_v2_eqlat.net>=0?'+':''}${c.vs_v2_eqlat.net}</b> 题（p = <b>${c.vs_v2_eqlat.p_mcnemar}</b>，CI [${c.vs_v2_eqlat.ci95_em_pp.join(', ')}]）。`;
 
   const mb = state.stats.mbert_ablation;
   const mbRows = [

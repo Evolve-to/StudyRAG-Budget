@@ -1,75 +1,81 @@
-# StudyRAG · VoI-CEV（跨语言问答中价值引导的证据升级检索与交叉核验）
+# StudyRAG · 跨语言问答中价值引导的证据升级检索与交叉核验
 
-面向预算受限跨语言检索式问答（`hi→en` 与零调参 `zh→en`）的两阶段证据升级与交叉核验框架：
+给定中文或印地语问题，先从英文候选中读第一段，再决定哪些问题值得多读一段。网页允许查看初答、前五段的次序和最终答案所在的原文。离线实验分别检验选题、选段和换答。
 
-- **阶段一（零精排开销·事前门控）**：冻结 `multilingual-e5-small` 双塔召回 Top-5，冻结 `mDeBERTa-v3-base-squad2` 仅阅读首段并构建字符偏移规范化答案证据图（无答案校正分 `Δ_ans`、去重分差 `m_dist`、候选熵 `H`、段内佐证频次与双语类型冲突标记），计算事前期望信息价值 `VoI = P(y1=0 | x1)·P(2≤R≤5 | x1)`，并结合代理词元 0-1 背包动态规划或在线边际密度门限 `ρ*` 决定是否触发升级。
-- **阶段二（预算触发·Top-5 精排与非对称仲裁）**：仅对触发样本调用多语言交叉编码器（`mmarco-mMiniLMv2-L12-H384-v1` 或 `BAAI/bge-reranker-v2-m3`）对 Top-5 候选精排，跨越无关第 2 段直接单段补读最优候选 `d*`，可选用局部证据句核验，默认采用开发集 5 折文章分组交叉验证标定的去偏非对称仲裁器完成最终换答。
+## 1. 复算论文结果
 
-校准使用印地语开发集的 507 题。印地语主测与同文扩展库共用 1,215 个问题，段落数分别为 1,215 和 2,237。主测用于前期误差分析。中文迁移集含 1,579 个不同问题，沿用印地语开发集的模型与门限。
+在空目录中克隆或解压仓库，进入包含本文件的目录。以下命令面向 Windows PowerShell，参考解释器为 64 位 CPython 3.9.25。Linux 用户将 `.venv/Scripts/python.exe` 换为 `.venv/bin/python`。安装依赖后本节不需要联网、GPU 或原文。
 
----
-
-## 一、离线复算全部 V3 实验与防泄漏测试（无需 GPU 或联网）
-
-推荐在独立上级目录克隆本仓库。脚本在仓库同级目录写入 `experiments/v3_summary.json` 与 `experiments/v3_results.txt`。所有离线评测输入均为匿名统计缓存（`v3_data/`），不含任何维基百科原文或私有权重。
-
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -v
-python run_v3_experiments.py
+```powershell
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements-offline.txt
+.venv/Scripts/python.exe -m unittest discover -v
+.venv/Scripts/python.exe run_v3_experiments.py
+.venv/Scripts/python.exe paired_controls.py
 ```
 
-### 核心模块说明
+仓库上一级目录需可写。默认输出到同级的 `experiments/`，原始权重、语料和向量放在同级的 `work/`。不同项目应使用独立父目录，防止混用索引。离线脚本使用发布的 `v3_data/` 逐题记录重新拟合校准器、分配名额和计算指标。输入包括原始问题编号、候选统计量和评价标签，不含段落正文。测试检查参考答案标签不会影响已经训练好的门控、选段和换答决策。
 
-| 文件 | 作用 |
+| 文件 | 对应内容 |
 |---|---|
-| `evidence_graph.py` | 官方 MLQA v1 英文归一化（含空串防护）、中印双语与英文复数数词冲突规则、规范化答案节点聚合与 RECONSIDER 局部句提取 |
-| `voi_policy.py` | 阶段一零后验泄漏 VoI 门控、5 折文章分组交叉验证非对称仲裁器、按位压缩精确 0-1 背包 DP 与在线门限 `ρ*` |
-| `models_v3.py` | 冻结 `mDeBERTa-v3-base-squad2`（CUDA BF16 32-滑窗微批调度与官方 `min_null_score`）与 `mMiniLM` / `BGE-M3` 交叉编码器封装 |
-| `run_v3_experiments.py` | 一键离线复现旧版 `mBERT` CEV 控制变量消融、三套评测集主对比、等估算时延对照、0-1 背包、RECONSIDER 局句消融与 30 次开发集重抽样稳定性 |
-| `test_v3.py` | 6 项 V3 单元测试与防泄漏断言（包含篡改 2–5 段全部阅读与 CE 得分时阶段一 VoI 比特级不变断言） |
-| `live_v3.py` / `live_v3.html` | 严格两步契约的本地 GPU/CPU 实时交互式 Web 演示系统（支持中→英与印→英提问） |
+| v3_summary.json、v3_results.txt | 主结果、可纠错机会、预算曲线、背包分配、开发集抽样、早期 mBERT 对照 |
+| paired_controls.json | 补充实验的胜负对、精确双侧 McNemar 检验、5,000 次题级配对重抽样区间及门限 |
+| paired_rows.csv | 按问题输出初答、校准次段、风险选题、同题次段、五段精排的正确标记和可纠错标记 |
 
-### 复现关键结果摘要
+主实验以 20% 的题数为预算。MiniLM 在印地语主测、同题扩展库和中文集的 EM 分别为 39.92%、37.04%、28.63%。主测与扩展库共享 1,215 题，不能合并为独立样本。历史 mBERT 对照由已有配对缓存复算。不同版本的数值库可能影响门限附近的排序和少数预算统计，复算请使用所列版本。
 
-- **固定旧版 `mBERT` 控制变量消融**：仅替换仲裁器，TEST 100% 由 `+12/-16`（净降 4 题）翻转为 `+15/-0`（`mMiniLM`，`p = 0.0001`）与 `+21/-2`（`BGE-M3`，`p = 0.0001`）。
-- **`hi→en` 主测试集（1,215 题）**：20% 升级预算（由 RTX 5060 组件均值折算，每题约 `32.98 ms`）下，`VoI-CEV Top-5 (mMiniLM)` 将 EM 由 `36.21%` 提至 `39.92%`（`+45/-0`），显著优于 `V2-Cal Top-2`（`38.27%`，`p = 0.0005`）及等估算时延 `V2-Cal Top-2 (28.9%)`（`38.68%`，`p = 0.0135`）；`BGE-M3` 达 `40.66%`（`+54/-0`）。
-- **`zh→en` 跨语迁移集（1,579 篇独立文章）**：参数完全冻结自印地语开发集，`VoI-CEV Top-5 (mMiniLM 20%)` 将 EM 由 `24.89%` 提至 `28.63%`（`+60/-1`），显著优于等估算时延 `V2-Cal Top-2 (28.9%)`（`27.36%`，`p = 0.0045`）；`BGE-M3` 达 `29.20%`（`+69/-1`），20% 代理词元精确 0-1 背包进一步达到 `31.54%`（`+105` 净增，且实际阅读词元低于固定 20%）。
-- 代理词元上限仅约束候选长度的估计值。以 MiniLM 中文集为例，背包法预计使用 95,014 个词元，实际补读使用 126,315 个词元，另有 482 次五段精排。按单位成本价值贪心与背包法的 EM 均为 30.34%。
+### 两组配对对照
 
----
+| 条件 | 固定精排和换答，价值选题独对 / 风险选题独对 | 同一批入选问题，次段 / 精排可纠错数 | 同题精排独对 / 次段独对 |
+|---|---:|---:|---:|
+| 印地语主测 | 12 / 8 | 30 / 46 | 19 / 3 |
+| 同文扩展库 | 12 / 13 | 28 / 39 | 12 / 2 |
+| 中文迁移 | 19 / 18 | 37 / 61 | 29 / 5 |
 
-## 二、启动本地实时交互 Web 系统（GPU / CPU）
+第一组只换问题排序。第二组按五段价值选题统一入选问题，改变补读段落，先统计换答前的机会，再用各自在开发集标定的换答器测最终结果。次段门限 0.45，五段门限 0.55。第一组没有发现价值排序相对风险排序的显著优势。每次重抽样都重新排序分配名额。补充检验未校正多重比较。
 
-先运行上述 `python run_v3_experiments.py` 生成离线看板数据，在具备本地模型权重（或可访问 Hugging Face 自动拉取）与检索语料索引时启动实时服务：
+原运行记录见 [配对结果](measurements/paired_controls.json) 与 [100 题同步计时](measurements/live_timing.json)。后者的两列按题记录首读和追加阶段耗时，单位为毫秒，包含局部句核验。
 
-```sh
-python live_v3.py
+## 2. 重建索引并运行网页
+
+以下步骤在同一目录继续执行。建议为模型、依赖和缓存预留至少 15 GB 空间。参考机器使用 RTX 5060 Laptop GPU、PyTorch 2.8.0+cu128、BF16。无 CUDA 时使用 CPU 和 FP32。请选择适合设备的 PyTorch 发行包，两条安装命令只选一条。
+
+```powershell
+# CUDA 12.8
+.venv/Scripts/python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+# CPU
+.venv/Scripts/python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-浏览器访问 `http://127.0.0.1:8766/`：
-1. 点击 **“① 首段阅读 + VoI 门控”** 调用 `/start`，仅运行双塔检索与首段无答案校准阅读，输出实时 `VoI`、代理词元代价与单位密度门限建议（零精排开销）。
-2. 点击 **“② 触发 Top-5 交叉核验与补读”** 调用 `/expand`，对 Top-5 候选执行交叉精排、单段补读最优证据并输出 `RECONSIDER` 局部句分与最终仲裁答案。
-3. 页面底部内置三套评测集的配对指标与预算—精度帕累托曲线看板。服务仅监听本机环回地址，`Ctrl+C` 退出。
-
----
-
-## 三、数据与开源模型引用
-
-- [MLQA v1](https://aclanthology.org/2020.acl-main.653/)（Lewis et al., ACL 2020）及[官方英文评价脚本](https://github.com/facebookresearch/MLQA/blob/master/mlqa_evaluation_v1.py)，原数据遵循 CC BY-SA 3.0；本仓库仅包含匿名评测统计缓存，不分发维基百科正文。
-- 冻结检索模型：[intfloat/multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)（ONNX 量化版本）。
-- 冻结阅读模型：[timpal0l/mdeberta-v3-base-squad2](https://huggingface.co/timpal0l/mdeberta-v3-base-squad2)（基于 He et al., ICLR 2023）。
-- 冻结交叉编码器：[cross-encoder/mmarco-mMiniLMv2-L12-H384-v1](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1) 与 [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3)（Chen et al., Findings of ACL 2024）。
-
----
-
-## 四、历史 V2 / V1 基线复算（回归保留）
-
-仓库完整保留了前期 V2（`experiment.py`、`sensitivity.py`、`policy.py`、`live.py`、`test_policy.py`）与 V1（`report.py`、`robust.py`、`server.py`、`test_budget.py`）代码与匿名数据，以便对比验证由 V2 到 V3 的演进增益：
-
-```sh
-python experiment.py
-python sensitivity.py
-python report.py
-python robust.py
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+.venv/Scripts/python.exe -m pip check
+.venv/Scripts/python.exe prepare_v3.py --bge
+.venv/Scripts/python.exe check_live.py --benchmark
+.venv/Scripts/python.exe live_v3.py
 ```
+
+访问 [本地网页](http://127.0.0.1:8766/)。可用 `--port 8767` 更换端口。准备脚本按 [assets.json](assets.json) 指定的来源和版本下载并检查 SHA-256。只用 MiniLM 可以省略 `--bge`，首次切换 BGE 前建议重新加该参数准备权重。若下载站点不可达，可按清单相对路径准备缓存，再运行 `prepare_v3.py --cache D:/StudyRAG-cache --bge`。脚本拒绝覆盖校验不符的资产。旧版 prepare.py 只面向早期印地语实验。
+
+- `MLQA.zip` 为 [MLQA 官方压缩包](https://github.com/facebookresearch/MLQA)，原始文本遵循数据发布方条款。用四份 v3_data 文件的 uid 及顺序还原已选样本，无需任何前期实验目录。开发集按段落去重为 423 段；印地语主测 1,215 段；扩展库加入同文其他 1,022 段；中文 1,579 段。
+- `model.onnx` 与 `tokenizer.json` 来自 [Xenova 量化 E5](https://huggingface.co/Xenova/multilingual-e5-small)。构建结果为 pool.json、docs.npy、blind_zhen_pool.json、blind_zhen_docs.npy。问句加 query 前缀，段落加 passage 前缀，向量归一化后用内积排序。
+- `models_v3/` 下依次使用 [mDeBERTa](https://huggingface.co/timpal0l/mdeberta-v3-base-squad2)、[MiniLM](https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1) 和 [BGE](https://huggingface.co/BAAI/bge-reranker-v2-m3) 的固定版本。开发集校准器每次启动时从开发缓存重新拟合。
+- `check_live.py` 在本机临时端口测试首页、统计、提问和补读，期望布朗案例得到 1978，Windows NT 保留 Microsoft，印地语 SPICE 得到 CMMI。可选的 benchmark 以种子 42 从中文集无放回抽 110 题，前 10 题预热，后 100 题都执行首读和补读，CUDA 分段同步计时，输出 live_timing.json。计时包含服务内部处理，排除 HTTP 和浏览器。
+- 网页问答以价值除以四个候选平均词元数的取整值给出建议，实际比较使用完整门限，用户自行触发补读。MiniLM 默认启用局部句核验，门限 0.47。预算看板来自离线汇总，主实验不启用局部句核验。32.98 ms 是 20% 补读时由组件均值折算的估计，不能作为单次交互实测值。代理词元上限不保证实际补读词元或精排总开销。
+
+## 3. 从原文重新推理
+
+先完成上节含 BGE 的准备步骤。快速检查每个划分的前两题，再按需运行完整神经推理。耗时与显存取决于硬件。复建程序只读取发布缓存中的问题编号；按原文检索、抽取、重排、计算两种核验分和答案指标。标准答案仅用于标注和评估。旧 mBERT 对照仍使用单独的历史配对缓存。
+
+```powershell
+.venv/Scripts/python.exe rebuild_features.py --limit 2
+.venv/Scripts/python.exe rebuild_features.py
+$env:STUDYRAG_FEATURES = (Resolve-Path ../experiments/rebuilt).Path
+.venv/Scripts/python.exe run_v3_experiments.py
+.venv/Scripts/python.exe paired_controls.py
+Remove-Item Env:STUDYRAG_FEATURES
+```
+
+限量检查写入 smoke_features，不能用作完整评测。全量结果写入 rebuilt，原 v3_data 保持不变。可用 `--split dev_v3` 等单独复建各划分。按题推理的窗口批次、设备和精度可能改变末位分数和排序。核对论文表格应使用第一节的冻结输出。重新评测会覆盖同名统计文件，比较前请另存结果。恢复默认后重新运行第一节的两条评测命令即可恢复看板。
+
+早期实验保留在 experiment.py、sensitivity.py、report.py、robust.py。当前论文对应 run_v3_experiments.py 与 paired_controls.py。

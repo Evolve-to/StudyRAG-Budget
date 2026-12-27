@@ -89,7 +89,7 @@ class LiveVoICEV:
 
     def start(self, q: str, lang: str = 'zh', ce_name: str = 'mminilm') -> dict:
         if lang not in self.corpora:
-            lang = 'hi'
+            raise ValueError('Unknown or unavailable corpus')
         _, pol = self._get_ce(ce_name)
         corpus = self.corpora[lang]
 
@@ -111,7 +111,7 @@ class LiveVoICEV:
         for d_alt in docs[1:]:
             enc_p = self.reader.tok(q, d_alt, truncation='only_second', max_length=384, stride=128, return_overflowing_tokens=True)
             proxy_toks.append(sum(len(ids_w) for ids_w in enc_p['input_ids']))
-        mean_proxy_cost = max(1.0, float(np.mean(proxy_toks)))
+        mean_proxy_cost = max(1, round(float(np.mean(proxy_toks))))
 
         arr = self._dummy_array(top_scores, [first], q)
         p_err, p_pool = pol.stage1_probs(arr)
@@ -136,8 +136,8 @@ class LiveVoICEV:
             p_pool=round(float(p_pool[0]), 4),
             voi=round(voi, 4),
             proxy_cost=int(round(mean_proxy_cost)),
-            density=round(density, 6),
-            rho_star=round(pol.rho_star, 6),
+            density=float(density),
+            rho_star=float(pol.rho_star),
             recommend_escalate=recommend,
             edges=edges,
             e5_ms=e5_ms, read1_ms=read1_ms, total_ms=round(e5_ms + read1_ms, 2),
@@ -263,6 +263,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', type=int, default=8766)
+    port = parser.parse_args().port
+    required = [W / f for f in ('model.onnx', 'tokenizer.json', 'pool.json', 'docs.npy',
+                                'blind_zhen_pool.json', 'blind_zhen_docs.npy')]
+    missing = [str(f) for f in required if not f.is_file()]
+    if missing:
+        raise SystemExit('Run python prepare_v3.py first. Missing: ' + ', '.join(missing))
+    if not (E / 'v3_summary.json').exists():
+        raise SystemExit('Run python run_v3_experiments.py first.')
     app = LiveVoICEV(load_bge=False)
-    print('StudyRAG VoI-CEV live server ready at http://127.0.0.1:8766/ (device=' + app.reader.device + ')', flush=True)
-    HTTPServer(('127.0.0.1', 8766), Handler).serve_forever()
+    print(f'StudyRAG VoI-CEV live server ready at http://127.0.0.1:{port}/ (device=' + app.reader.device + ')', flush=True)
+    HTTPServer(('127.0.0.1', port), Handler).serve_forever()

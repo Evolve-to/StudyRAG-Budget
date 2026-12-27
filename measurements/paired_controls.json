@@ -1,0 +1,160 @@
+{
+  "tau5": 0.55,
+  "tau2": 0.45,
+  "rho": 0.0005509328351891605,
+  "splits": {
+    "test_v3": {
+      "n": 1215,
+      "k": 243,
+      "risk": {
+        "wins": 12,
+        "losses": 8,
+        "net": 4,
+        "delta_em_pp": 0.33,
+        "p_mcnemar": 0.503445,
+        "ci95_em_pp": [
+          -0.33,
+          0.99
+        ],
+        "ci95_f1_pp": [
+          -0.29,
+          1.1
+        ]
+      },
+      "second": {
+        "wins": 19,
+        "losses": 3,
+        "net": 16,
+        "delta_em_pp": 1.32,
+        "p_mcnemar": 0.000855,
+        "ci95_em_pp": [
+          0.66,
+          2.06
+        ],
+        "ci95_f1_pp": [
+          0.86,
+          2.5
+        ]
+      },
+      "baseline": {
+        "wins": 26,
+        "losses": 6,
+        "net": 20,
+        "delta_em_pp": 1.65,
+        "p_mcnemar": 0.000535,
+        "ci95_em_pp": [
+          0.82,
+          2.55
+        ],
+        "ci95_f1_pp": [
+          1.16,
+          3.07
+        ]
+      },
+      "opp_second": 30,
+      "opp_five": 46
+    },
+    "expanded_v3": {
+      "n": 1215,
+      "k": 243,
+      "risk": {
+        "wins": 12,
+        "losses": 13,
+        "net": -1,
+        "delta_em_pp": -0.08,
+        "p_mcnemar": 1.0,
+        "ci95_em_pp": [
+          -0.74,
+          0.74
+        ],
+        "ci95_f1_pp": [
+          -0.71,
+          0.82
+        ]
+      },
+      "second": {
+        "wins": 12,
+        "losses": 2,
+        "net": 10,
+        "delta_em_pp": 0.82,
+        "p_mcnemar": 0.012939,
+        "ci95_em_pp": [
+          0.33,
+          1.56
+        ],
+        "ci95_f1_pp": [
+          0.32,
+          1.78
+        ]
+      },
+      "baseline": {
+        "wins": 14,
+        "losses": 5,
+        "net": 9,
+        "delta_em_pp": 0.74,
+        "p_mcnemar": 0.063568,
+        "ci95_em_pp": [
+          0.0,
+          1.48
+        ],
+        "ci95_f1_pp": [
+          0.13,
+          1.77
+        ]
+      },
+      "opp_second": 28,
+      "opp_five": 39
+    },
+    "blind_zhen_v3": {
+      "n": 1579,
+      "k": 316,
+      "risk": {
+        "wins": 19,
+        "losses": 18,
+        "net": 1,
+        "delta_em_pp": 0.06,
+        "p_mcnemar": 1.0,
+        "ci95_em_pp": [
+          -0.63,
+          0.76
+        ],
+        "ci95_f1_pp": [
+          -0.53,
+          0.92
+        ]
+      },
+      "second": {
+        "wins": 29,
+        "losses": 5,
+        "net": 24,
+        "delta_em_pp": 1.52,
+        "p_mcnemar": 3.9e-05,
+        "ci95_em_pp": [
+          0.89,
+          2.34
+        ],
+        "ci95_f1_pp": [
+          1.19,
+          2.76
+        ]
+      },
+      "baseline": {
+        "wins": 35,
+        "losses": 10,
+        "net": 25,
+        "delta_em_pp": 1.58,
+        "p_mcnemar": 0.000247,
+        "ci95_em_pp": [
+          0.82,
+          2.47
+        ],
+        "ci95_f1_pp": [
+          1.18,
+          2.99
+        ]
+      },
+      "opp_second": 37,
+      "opp_five": 61
+    }
+  }
+}

@@ -1,256 +1,1490 @@
-<!DOCTYPE html>
-<html lang="zh">
+<!doctype html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>StudyRAG VoI-CEV · 价值引导跨语言证据核验系统</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyRAG VoI-CEV · 跨语言证据升级检索与核验系统</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='1' width='10' height='14' rx='1.5' fill='%232563eb'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#f4f6f4;--card:#ffffff;--ink:#102a30;--muted:#52696f;--line:#d5e0dd;--teal:#0f5c63;--teal-bg:#e8f3f2;--amber:#b8501c;--amber-bg:#fdf0e8;--ok:#156f3f;--ok-bg:#e6f6ec}
+:root{
+  --bg:#ffffff;
+  --surface:#f8f9fb;
+  --surface-2:#f3f4f6;
+  --ink:#111827;
+  --ink-2:#374151;
+  --muted:#6b7280;
+  --muted-2:#9ca3af;
+  --line:#e5e7eb;
+  --line-strong:#d1d5db;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:#eff6ff;
+  --accent-border:#bfdbfe;
+  --ok:#047857;
+  --ok-soft:#ecfdf5;
+  --warn:#b45309;
+  --warn-soft:#fffbeb;
+  --danger:#b91c1c;
+  --mark-bg:#fef3c7;
+  --mark-line:#d97706;
+  --font-sans:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'Microsoft YaHei','Segoe UI',sans-serif}
-main{max-width:1360px;margin:auto;padding:20px 26px 28px}
-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid var(--line);padding-bottom:12px;margin-bottom:16px}
-.brand{font-size:20px;font-weight:700;letter-spacing:.3px;color:var(--teal)}
-.brand span{color:var(--amber);font-weight:600;margin-left:8px;font-size:14px}
-.meta{font-size:13px;color:var(--muted)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
-select,input{height:38px;border:1px solid #b9cac6;border-radius:7px;padding:0 11px;font:14px inherit;background:#fff;color:var(--ink)}
-input#q{flex:1;min-width:280px}
-button{height:38px;border:none;border-radius:7px;padding:0 16px;font:600 14px inherit;cursor:pointer;transition:.15s}
-#go{background:var(--teal);color:#fff}#go:hover{background:#0b464c}
-#more{background:var(--amber);color:#fff}#more:hover{background:#933d12}
-button:disabled{opacity:.42;cursor:not-allowed}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 18px}
-.card h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
-.tag.teal{background:var(--teal-bg);color:var(--teal)}
-.tag.amber{background:var(--amber-bg);color:var(--amber)}
-.tag.ok{background:var(--ok-bg);color:var(--ok)}
-.ans{font-size:20px;font-weight:700;color:var(--teal);margin:6px 0 8px;word-break:break-word}
-.doc{font-size:13.5px;line-height:1.65;color:#273b40;background:#f8faf9;border:1px solid #e4ecea;border-radius:7px;padding:10px 12px;max-height:150px;overflow:auto}
-mark{background:#ffe08a;padding:1px 3px;border-radius:3px;font-weight:700}
-.kv{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:8px}
-.kv b{color:var(--ink)}
-.gate{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:6px 8px;border-bottom:1px solid #e6eeec;text-align:left}
-th{color:var(--muted);font-weight:600;background:#f7faf9}
-tr.picked{background:var(--teal-bg);font-weight:600}
-.verdict{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#edf6f5,#fdf4ee);border:1px solid #c7dad6;border-radius:10px;padding:11px 16px;margin-bottom:14px}
-.verdict .big{font-size:17px;font-weight:700;color:var(--ink)}
-.bottom{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 6px}
-.kpi{background:#f7faf9;border:1px solid #e2ecea;border-radius:8px;padding:10px 12px}
-.kpi .num{font-size:20px;font-weight:700;color:var(--teal)}
-.kpi .lbl{font-size:12px;color:var(--muted)}
-svg{width:100%;height:135px;display:block}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.62 var(--font-sans);-webkit-font-smoothing:antialiased}
+.tnum{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* ==================== LAYOUT SHELL ==================== */
+.shell{display:grid;grid-template-columns:224px 1fr;min-height:100vh}
+.sidebar{border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;user-select:none}
+.brand{padding:20px 22px 17px;border-bottom:1px solid var(--line)}
+.brand-title{font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink);display:flex;align-items:center;gap:9px}
+.brand-mark{width:4px;height:17px;background:var(--accent);border-radius:1px;flex:none}
+.brand-sub{font-size:11.5px;color:var(--muted);margin-top:4px;padding-left:13px}
+
+.nav{padding:14px 10px;flex:1;overflow-y:auto}
+.nav-group{font-size:11px;font-weight:600;color:var(--muted-2);letter-spacing:.05em;padding:12px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:5px;background:transparent;color:var(--ink-2);padding:9px 12px;margin-bottom:2px;font:500 13.5px/1.2 var(--font-sans);text-align:left;cursor:pointer;transition:background .12s,color .12s;position:relative}
+.nav-item:hover{background:var(--surface);color:var(--ink)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav-item.active::before{content:"";position:absolute;left:-10px;top:6px;bottom:6px;width:2.5px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-icon{width:15px;height:15px;flex:none;opacity:.78}
+.nav-item.active .nav-icon{opacity:1}
+
+.sidebar-foot{padding:15px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.55}
+.status-row{display:flex;align-items:center;gap:7px;margin-bottom:4px;color:var(--ink-2);font-weight:500}
+.dot{width:7px;height:7px;border-radius:50%;background:#10b981;flex:none}
+
+/* ==================== TOPBAR & SEGMENTED CONTROLS ==================== */
+.content-wrap{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.topbar{height:56px;border-bottom:1px solid var(--line);padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);z-index:20}
+.crumb{display:flex;align-items:baseline;gap:12px;min-width:0}
+.crumb h1{margin:0;font-size:15.5px;font-weight:600;color:var(--ink);white-space:nowrap}
+.crumb span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.top-controls{display:flex;align-items:center;gap:12px;flex:none}
+/* Tactile neutral segmented control (no screaming blue blocks competing with primary CTA!) */
+.seg{display:inline-flex;align-items:center;background:var(--surface-2);padding:3px;border-radius:6px;border:1px solid var(--line);gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 11px;border-radius:4px;font:500 12.5px/1.2 var(--font-sans);cursor:pointer;transition:background .14s,color .14s,box-shadow .14s;white-space:nowrap}
+.seg button:hover:not(.active){color:var(--ink)}
+.seg button.active{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(17,24,39,.08),0 0 0 1px rgba(17,24,39,.04)}
+
+/* ==================== MAIN CANVAS ==================== */
+.view{display:none;padding:30px 40px 56px;max-width:1160px;width:100%;margin:0 auto}
+.view.active{display:block}
+
+/* ==================== BUTTON SYSTEM (4-TIER HIERARCHY) ==================== */
+.btn{
+  border:1px solid var(--line-strong);
+  background:#fff;
+  color:var(--ink);
+  padding:8px 15px;
+  border-radius:5px;
+  font:500 13.5px/1.2 var(--font-sans);
+  cursor:pointer;
+  transition:background .12s,border-color .12s,color .12s,box-shadow .12s,transform .06s;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  white-space:nowrap;
+}
+.btn:hover:not(:disabled){background:var(--surface);border-color:#9ca3af}
+.btn:active:not(:disabled){transform:translateY(.5px)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.btn.primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+  box-shadow:0 1px 2px rgba(37,99,235,.18);
+}
+.btn.primary:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+
+.btn.subtle{
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink-2);
+  padding:5px 10px;
+  font-size:12.5px;
+}
+.btn.subtle:hover:not(:disabled){background:var(--surface-2);color:var(--ink);border-color:transparent}
+
+.btn.sm{padding:5px 11px;font-size:12.5px}
+
+.spin{width:13px;height:13px;border:1.8px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:rot .65s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ==================== SEARCH BAR & PRESETS ==================== */
+.query-row{display:flex;align-items:stretch;gap:10px}
+.query-input-wrap{flex:1;display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:6px;background:#fff;transition:border-color .14s,box-shadow .14s;padding:0 12px}
+.query-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.query-input-wrap svg{width:16px;height:16px;color:var(--muted-2);flex:none;margin-right:9px}
+.query-input-wrap input{flex:1;border:0;outline:0;padding:11px 0;font:14.5px/1.4 var(--font-sans);color:var(--ink);background:transparent;min-width:0}
+.query-input-wrap input::placeholder{color:var(--muted-2)}
+.clear-btn{border:0;background:transparent;color:var(--muted-2);cursor:pointer;padding:4px;border-radius:4px;display:none;line-height:1;font-size:15px}
+.clear-btn:hover{background:var(--surface-2);color:var(--ink)}
+.clear-btn.show{display:inline-flex}
+.kbd-hint{font:11px/1 var(--font-mono);color:var(--muted-2);border:1px solid var(--line);background:var(--surface);padding:3px 6px;border-radius:4px;margin-left:8px;flex:none}
+
+.preset-strip{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.preset-label{margin-right:4px;color:var(--muted)}
+.preset-btn{border:0;background:transparent;color:var(--ink-2);padding:4px 9px;border-radius:4px;font:12.5px/1.3 var(--font-sans);cursor:pointer;transition:background .12s,color .12s}
+.preset-btn:hover{background:var(--surface-2);color:var(--accent)}
+
+/* ==================== STEPPER BAR ==================== */
+.pipeline-bar{display:flex;align-items:center;justify-content:space-between;padding:13px 0;margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);gap:16px;flex-wrap:wrap}
+.steps{display:flex;align-items:center;gap:12px;font-size:12.8px}
+.step{display:flex;align-items:center;gap:7px;color:var(--muted-2);transition:color .15s}
+.step-dot{width:18px;height:18px;border-radius:50%;border:1.2px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;font:600 10.5px var(--font-mono);color:var(--muted)}
+.step.done{color:var(--ink-2)}
+.step.done .step-dot{border-color:var(--ok);background:var(--ok);color:#fff}
+.step.running{color:var(--accent);font-weight:600}
+.step.running .step-dot{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.step-arrow{color:#d1d5db;font-size:12px}
+.timing-meta{font-size:12px;color:var(--muted)}
+
+/* ==================== EDITORIAL EMPTY STATE ==================== */
+.empty-state{padding:44px 0 12px;max-width:760px}
+.empty-head h2{font-size:17px;font-weight:600;color:var(--ink);margin:0 0 6px}
+.empty-head p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.7}
+.quick-list{margin-top:24px;border-top:1px solid var(--line)}
+.quick-row{width:100%;display:grid;grid-template-columns:112px 1fr auto;align-items:center;gap:16px;padding:14px 10px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;cursor:pointer;transition:background .12s}
+.quick-row:hover{background:var(--surface)}
+.quick-row:hover .qr-go{color:var(--accent);transform:translateX(2px)}
+.qr-tag{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:3px;text-align:center;display:inline-block}
+.qr-tag.blue{background:var(--accent-soft);color:var(--accent)}
+.qr-tag.ok{background:var(--ok-soft);color:var(--ok)}
+.qr-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.qr-q{font-size:14px;font-weight:500;color:var(--ink)}
+.qr-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.qr-go{font-size:12.5px;color:var(--muted);transition:color .12s,transform .12s;white-space:nowrap}
+
+/* ==================== ANSWER HERO & VOI GATE ==================== */
+.verdict-band{padding:22px 0 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.verdict-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.verdict-label{font-size:12px;font-weight:600;color:var(--muted)}
+.state-tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:3px;display:inline-flex;align-items:center;gap:4px}
+.state-tag.ok{background:var(--ok-soft);color:var(--ok)}
+.state-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.state-tag.info{background:var(--accent-soft);color:var(--accent)}
+.delta-pill{font-size:11.5px;color:var(--muted);padding-left:4px}
+.verdict-answer{font-size:28px;font-weight:700;color:var(--ink);line-height:1.25;margin-top:7px;letter-spacing:-.015em}
+.verdict-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.voi-strip{padding:18px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 376px;gap:26px;align-items:center}
+.metrics-inline{display:grid;grid-template-columns:repeat(5,minmax(0,auto));gap:20px;justify-content:start}
+.metric-item .k{font-size:12px;color:var(--muted);display:block;white-space:nowrap}
+.metric-item .v{font-size:18px;font-weight:600;color:var(--ink);margin-top:3px;display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
+.metric-item .v.danger{color:var(--danger)}
+.metric-item .v.ok{color:var(--ok)}
+.metric-item .v.warn{color:var(--warn)}
+
+.gate-control{border-left:1px solid var(--line);padding-left:24px}
+.gate-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12.5px;white-space:nowrap}
+.gate-bar-track{position:relative;height:7px;background:#eef0f3;border-radius:2px;margin:10px 0 9px}
+.gate-bar-fill{height:100%;border-radius:2px;background:var(--ok);transition:width .22s ease,background .15s}
+.gate-bar-fill.trigger{background:var(--warn)}
+.gate-bar-mark{position:absolute;top:-4px;width:2px;height:15px;background:var(--ink);transition:left .08s}
+.gate-slider-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+.gate-slider-row input[type=range]{flex:1;min-width:100px;accent-color:var(--accent);cursor:pointer}
+
+/* ==================== UNDERLINE SUBTABS ==================== */
+.subtabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin-top:20px}
+.subtab{border:0;border-bottom:2px solid transparent;background:transparent;padding:10px 0;font:500 13.5px/1.2 var(--font-sans);color:var(--muted);cursor:pointer;margin-bottom:-1px;transition:color .12s,border-color .12s;display:inline-flex;align-items:center;gap:6px}
+.subtab:hover{color:var(--ink)}
+.subtab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.subpanel{display:none;padding-top:22px}
+.subpanel.active{display:block}
+
+/* ==================== EVIDENCE COLUMNS ==================== */
+.evidence-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.evidence-grid.single{grid-template-columns:1fr;max-width:800px}
+.ev-col{min-width:0}
+.ev-col+.ev-col{border-left:1px solid var(--line);padding-left:36px}
+.ev-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:12px}
+.ev-title{font-size:12.5px;font-weight:600;color:var(--muted)}
+.ev-source{font-size:12px;color:var(--muted)}
+.ev-span{font-size:19px;font-weight:600;color:var(--ink);margin:4px 0 12px;line-height:1.35}
+.ev-passage{font-size:13.8px;line-height:1.78;color:var(--ink-2);padding:12px 15px;background:var(--surface);border-left:2.5px solid var(--line-strong);max-height:215px;overflow-y:auto}
+.ev-passage.winning{border-left-color:var(--ok);background:#fafdfb}
+.ev-passage mark{background:var(--mark-bg);color:var(--ink);padding:1px 4px;border-bottom:1.5px solid var(--mark-line);font-weight:600;border-radius:1px}
+.ev-kv{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12.2px;color:var(--muted)}
+.ev-kv b{color:var(--ink);font-weight:600}
+
+/* ==================== BOOKTABS ACADEMIC TABLES ==================== */
+table.booktabs{width:100%;border-collapse:collapse;font-size:13px}
+table.booktabs thead th{border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 10px;text-align:left;font-weight:600;color:var(--ink);background:transparent;white-space:nowrap}
+table.booktabs tbody td{padding:9.5px 10px;border-bottom:1px solid #f0f1f4;color:var(--ink-2);vertical-align:middle}
+table.booktabs tbody tr:last-child td{border-bottom:1.5px solid var(--ink)}
+table.booktabs th.r,table.booktabs td.r{text-align:right}
+table.booktabs tbody tr.clickable{cursor:pointer;transition:background .1s}
+table.booktabs tbody tr.clickable:hover{background:#f5f7fb}
+table.booktabs tbody tr.picked{background:var(--accent-soft)}
+table.booktabs tbody tr.picked td{color:var(--ink);font-weight:600}
+table.booktabs tbody tr.selected-row{background:#eef2f7}
+
+.inspector{margin-top:20px;padding:18px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
+.inspector-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+
+/* ==================== BUDGET LABORATORY ==================== */
+.lab-top{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;padding-bottom:20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lab-block-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.slider-wrap{min-width:340px;flex:1;max-width:460px}
+.big-slider{width:100%;accent-color:var(--accent);cursor:pointer;margin:4px 0}
+.budget-presets{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.bp-btn{border:1px solid var(--line);background:#fff;color:var(--ink-2);padding:3px 9px;border-radius:4px;font:500 11.5px/1.2 var(--font-mono);cursor:pointer;transition:all .12s}
+.bp-btn:hover{border-color:#9ca3af;background:var(--surface)}
+.bp-btn.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);margin-bottom:26px}
+.kpi-cell{padding:18px 14px 18px 0}
+.kpi-cell+.kpi-cell{border-left:1px solid var(--line);padding-left:20px}
+.kpi-cell .k{font-size:12px;color:var(--muted)}
+.kpi-cell .v{font-size:22px;font-weight:700;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi-cell .sub{font-size:12px;color:var(--muted);margin-top:3px}
+
+.chart-wrap{margin-bottom:28px}
+.chart-title{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.chart-legend{display:flex;gap:18px;font-size:12px;color:var(--ink-2);font-weight:400;flex-wrap:wrap}
+.leg-item{display:inline-flex;align-items:center;gap:6px}
+.leg-swatch{width:14px;height:2px;display:inline-block}
+.chart-svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* ==================== CASE STUDIES ==================== */
+.cases-layout{display:grid;grid-template-columns:300px 1fr;gap:36px;align-items:start}
+.case-list{border-right:1px solid var(--line);padding-right:18px}
+.case-item{width:100%;text-align:left;border:0;border-radius:5px;background:transparent;padding:11px 12px;margin-bottom:3px;cursor:pointer;transition:background .12s}
+.case-item:hover{background:var(--surface)}
+.case-item.active{background:var(--accent-soft)}
+.case-item .ct{font-size:13px;font-weight:600;color:var(--ink);display:block;line-height:1.4}
+.case-item.active .ct{color:var(--accent)}
+.case-item .cs{font-size:11.8px;color:var(--muted);margin-top:3px;display:block}
+.case-detail h2{margin:8px 0 0;font-size:19px;font-weight:600;letter-spacing:-.01em}
+.q-quote{font-size:14.5px;color:var(--ink);padding:12px 16px;border-left:2.5px solid var(--accent);background:var(--surface);margin:16px 0 20px}
+.v2v3-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-bottom:22px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.v2v3-col+.v2v3-col{border-left:1px solid var(--line);padding-left:28px}
+.v2v3-col .h{font-size:12px;font-weight:600;margin-bottom:6px;letter-spacing:.02em}
+.v2v3-col p{margin:0;font-size:13.4px;line-height:1.72;color:var(--ink-2)}
+
+/* ==================== HISTORY STRIP ==================== */
+.history-row{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:none}
+.history-row.show{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Interactive graph nodes */
+.g-node{cursor:pointer;transition:opacity .12s}
+.g-node:hover rect{stroke-width:1.8}
+
+@media (max-width:1020px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .voi-strip,.evidence-grid,.cases-layout,.v2v3-grid{grid-template-columns:1fr}
+  .ev-col+.ev-col,.gate-control,.case-list,.v2v3-col+.v2v3-col{border-left:0;border-right:0;padding-left:0;padding-right:0;border-top:1px solid var(--line);padding-top:18px}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div class="brand">StudyRAG · VoI-CEV <span>价值引导升级检索与交叉证据核验</span></div>
-    <div class="meta">E5-small 双塔 + mDeBERTa-v3-SQuAD2 无答案校准阅读 + Top-5 Cross-Encoder 精排与 RECONSIDER 局句核验</div>
-  </header>
-
-  <div class="bar">
-    <select id="lang" title="语种方向">
-      <option value="zh">中文提问 → 英文检索（零调参盲测 1,579 段）</option>
-      <option value="hi">印地语提问 → 英文检索（主测 1,215 段）</option>
-    </select>
-    <select id="examples" title="预设演示案例"></select>
-    <select id="ce" title="交叉核验器">
-      <option value="mminilm">mMiniLM-v2 (118M · 极速)</option>
-      <option value="bgem3">BGE-Reranker-v2-m3 (568M · 高精)</option>
-    </select>
-    <input id="q" placeholder="输入中文或印地语问题...">
-    <button id="go">① 首段阅读 + VoI 门控</button>
-    <button id="more" disabled>② 触发 Top-5 交叉核验与补读</button>
-  </div>
-
-  <div class="verdict">
-    <div class="big" id="answer">等待执行第一步检索与阅读…</div>
-    <div id="timing" class="meta">设备初始化中</div>
-  </div>
-
-  <div class="grid">
-    <section class="card" id="first">
-      <h3><span>首段检索与无答案校准阅读（Doc 1）</span><span class="tag teal" id="t0">—</span></h3>
-      <div class="ans" id="a0">—</div>
-      <div class="doc" id="d0">点击“首段阅读 + VoI 门控”运行冻结 E5 检索与 SQuAD-2.0 阅读器。</div>
-      <div class="kv" id="m0"></div>
-    </section>
-
-    <section class="card" id="second">
-      <h3><span>预算触发式 Top-5 精排补读（Doc*）</span><span class="tag amber" id="t1">未触发</span></h3>
-      <div class="ans" id="a1">—</div>
-      <div class="doc" id="d1">仅在 VoI 门控触发或手动点击升级时，对 Top-5 候选运行交叉编码器并单段补读最优证据。</div>
-      <div class="kv" id="m1"></div>
-    </section>
-  </div>
-
-  <div class="gate">
-    <section class="card">
-      <h3><span>阶段一：事前期望信息价值（VoI）门控 & 证据图</span><span class="tag teal" id="gate_badge">待评估</span></h3>
-      <div class="kv" id="voi_kv" style="margin-top:4px;margin-bottom:8px"></div>
-      <div style="font-size:12.5px;color:var(--muted)" id="loc_box">RECONSIDER 局部证据句核验将在触发升级后显示。</div>
-    </section>
-
-    <section class="card">
-      <h3><span>阶段二：Top-5 交叉编码器精排对比</span><span class="tag amber" id="ce_badge">未调用</span></h3>
-      <table>
-        <thead><tr><th>原位次</th><th>候选维基条目</th><th>E5 双塔分</th><th>交叉核验分</th><th>选择</th></tr></thead>
-        <tbody id="top5_body"><tr><td colspan="5" style="color:#6d8084">升级后显示 Top-5 精排结果（仍仅读 1 段）</td></tr></tbody>
-      </table>
-    </section>
-  </div>
-
-  <section class="bottom">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h3 style="margin:0;font-size:15px">离线全集配对评测回放（开发集严格校准，零测试泄漏）</h3>
-      <select id="split_sel">
-        <option value="test_v3">hi→en 主测试集（1,215 题 / 1,215 段）</option>
-        <option value="expanded_v3">hi→en 同文干扰库（1,215 题 / 2,237 段）</option>
-        <option value="blind_zhen_v3">zh→en 零调参跨语盲测（1,579 题 / 1,579 段）</option>
-      </select>
+<div class="shell">
+  <!-- Left clean academic navigation sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title"><span class="brand-mark"></span>StudyRAG · VoI-CEV</div>
+      <div class="brand-sub">跨语言证据升级与交叉核验</div>
     </div>
-    <div class="kpis" id="kpis"></div>
-    <svg id="chart" viewBox="0 0 900 135"></svg>
-  </section>
-</main>
+
+    <nav class="nav" id="main_nav">
+      <div class="nav-group">交互工作台</div>
+      <button class="nav-item active" data-view="qa">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        实时问答检索
+      </button>
+      <button class="nav-item" data-view="budget">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13h12M3 10l3-3 3 2 4-5"/></svg>
+        预算与背包模拟
+      </button>
+      <div class="nav-group">分析与复现</div>
+      <button class="nav-item" data-view="cases">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h10v10H3zM6 6h4M6 9h3"/></svg>
+        典型案例对照
+      </button>
+      <button class="nav-item" data-view="eval">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M2 8h12M2 12h12"/></svg>
+        评测总览与消融
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="status-row"><span class="dot"></span><span id="dev_status">就绪 · CUDA BF16</span></div>
+      <div class="mono" style="font-size:11.5px">E5 + mDeBERTa-SQuAD2</div>
+      <div class="mono" style="font-size:11.5px;margin-top:2px" id="ce_status">CE: mMiniLM-v2 (118M)</div>
+    </div>
+  </aside>
+
+  <!-- Right main workspace -->
+  <div class="content-wrap">
+    <header class="topbar">
+      <div class="crumb">
+        <h1 id="view_title">实时问答检索</h1>
+        <span id="view_desc">阶段一零精排门控，按需触发 Top-5 交叉核验与单段补读</span>
+      </div>
+      <div class="top-controls">
+        <div class="seg" id="lang_seg" title="切换提问语种与检索语料">
+          <button class="active" data-lang="zh">中文 → 英文 (1,579)</button>
+          <button data-lang="hi">印地语 → 英文 (1,215)</button>
+        </div>
+        <div class="seg" id="ce_seg" title="切换二阶段交叉编码器">
+          <button class="active" data-ce="mminilm">mMiniLM-v2</button>
+          <button data-ce="bgem3">BGE-M3</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: LIVE QA WORKBENCH ==================== -->
+    <section class="view active" id="view-qa">
+      <div class="query-row">
+        <div class="query-input-wrap">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+          <input id="q" type="text" placeholder="输入中文或印地语问题，按 Enter 检索首段（Shift+Enter 直通两阶段）…">
+          <button class="clear-btn" id="clear_q" title="清空输入">×</button>
+          <span class="kbd-hint">Enter</span>
+        </div>
+        <button class="btn primary" id="go">检索首段</button>
+      </div>
+      <div class="preset-strip" id="preset_strip"></div>
+
+      <div class="pipeline-bar">
+        <div class="steps">
+          <div class="step" id="st1"><span class="step-dot">1</span>E5 召回与无答案首读</div>
+          <span class="step-arrow">→</span>
+          <div class="step" id="st2"><span class="step-dot">2</span>事前 VoI 门控判定</div>
+          <span class="step-arrow">→</span>
+          <div class="step" id="st3"><span class="step-dot">3</span>Top-5 精排与非对称仲裁</div>
+        </div>
+        <div class="timing-meta mono" id="timing">等待查询 · 阶段一不调用交叉编码器</div>
+      </div>
+
+      <!-- Clean editorial initial guide (zero clunky boxes) -->
+      <div class="empty-state" id="qa_empty">
+        <div class="empty-head">
+          <h2>输入跨语言问题，或直接选择下方代表性案例实时推理</h2>
+          <p>系统严格执行两阶段隔离：阶段一仅用 E5 召回与 mDeBERTa 首读估计事前期望信息价值 VoI；仅在触发升级后才调用交叉编码器精排 Top-5 并单段补读最优证据。</p>
+        </div>
+        <div class="quick-list">
+          <button class="quick-row" onclick="runQuickPreset('zh',862)">
+            <span class="qr-tag blue">排 #4 跨位救回</span>
+            <div>
+              <div class="qr-q">布朗哪一年被提拔为主任？</div>
+              <div class="qr-sub">zh→en 零调参盲测 #862 · 首段误检且触发年份冲突，Top-5 交叉精排救回 Bob Brown → 1978</div>
+            </div>
+            <span class="qr-go">运行实测 →</span>
+          </button>
+          <button class="quick-row" onclick="runQuickPreset('zh',263)">
+            <span class="qr-tag ok">高置信跳过</span>
+            <div>
+              <div class="qr-q">谁创造了Windows NT？</div>
+              <div class="qr-sub">zh→en 零调参盲测 #263 · 首段高置信命中 Microsoft（VoI = 0.0001），门控直接跳过精排</div>
+            </div>
+            <span class="qr-go">运行实测 →</span>
+          </button>
+          <button class="quick-row" onclick="runQuickPreset('hi',238)">
+            <span class="qr-tag warn">V2 漏纠修复</span>
+            <div>
+              <div class="qr-q">Spice का इस्तेमाल किसके समान किया जाता है?</div>
+              <div class="qr-sub">hi→en 主测试集 #238 · 消解香料与软件标准多义歧义，交叉核验以 99.8% 概率改答 CMMI</div>
+            </div>
+            <span class="qr-go">运行实测 →</span>
+          </button>
+          <button class="quick-row" onclick="runQuickPreset('hi',406)">
+            <span class="qr-tag ok">V2 误改拦截</span>
+            <div>
+              <div class="qr-q">वहाँ कितने आबाद द्वीप हैं?</div>
+              <div class="qr-sub">hi→en 主测试集 #406 · 阻止将加拉帕戈斯群岛岛屿数 “Five” 误改为人口 “12,000”</div>
+            </div>
+            <span class="qr-go">运行实测 →</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progressive result canvas -->
+      <div id="qa_result" style="display:none">
+        <div class="verdict-band">
+          <div>
+            <div class="verdict-meta">
+              <span class="verdict-label" id="verdict_title">阶段一首段回答</span>
+              <span class="state-tag info" id="verdict_tag">待门控决定</span>
+              <span class="delta-pill mono" id="verdict_delta"></span>
+            </div>
+            <div class="verdict-answer" id="answer">—</div>
+          </div>
+          <div class="verdict-actions">
+            <button class="btn primary" id="more" disabled>触发 Top-5 精排与补读</button>
+            <button class="btn sm" id="rerun_ce_btn" style="display:none" title="使用当前顶部选中的交叉编码器重新执行阶段二">换精排器重核</button>
+            <button class="btn subtle" id="copy_ans_btn" title="复制当前最终答案">复制答案</button>
+          </div>
+        </div>
+
+        <!-- Interactive VoI Gate strip with LIVE adjustable threshold slider -->
+        <div class="voi-strip">
+          <div class="metrics-inline" id="voi_metrics"></div>
+          <div class="gate-control">
+            <div class="gate-top">
+              <span>事前门控：<b id="gate_verdict_text">—</b></span>
+              <span class="mono" style="font-size:12px" id="gate_ratio_text">—</span>
+            </div>
+            <div class="gate-bar-track">
+              <div class="gate-bar-fill" id="gate_bar_fill" style="width:0%"></div>
+              <div class="gate-bar-mark" id="gate_bar_mark" style="left:25%" title="当前门限 ρ*"></div>
+            </div>
+            <div class="gate-slider-row">
+              <span>门限 ρ*</span>
+              <input type="range" id="rho_slider" min="0.100" max="2.500" step="0.001" value="0.551">
+              <span class="mono" id="rho_val">0.551</span>
+              <button class="btn subtle" id="rho_reset" style="padding:2px 6px;font-size:11.5px">还原 DEV</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clean editorial underline sub-tabs -->
+        <div class="subtabs" id="qa_subtabs">
+          <button class="subtab active" data-sub="evidence">证据段落对照</button>
+          <button class="subtab" data-sub="top5">Top-5 候选与交互补读 <span class="mono" id="top5_badge" style="font-size:11.5px;color:var(--muted)"></span></button>
+          <button class="subtab" data-sub="graph">证据溯源图与局句核验</button>
+        </div>
+
+        <!-- Subpanel A: Evidence reading -->
+        <div class="subpanel active" id="sub-evidence">
+          <div class="evidence-grid single" id="ev_grid">
+            <div class="ev-col" id="col0">
+              <div class="ev-head">
+                <span class="ev-title">首段检索与阅读（Doc 1）</span>
+                <span class="ev-source mono" id="t0">—</span>
+              </div>
+              <div class="ev-span" id="a0">—</div>
+              <div class="ev-passage" id="d0"></div>
+              <div class="ev-kv" id="m0"></div>
+            </div>
+
+            <div class="ev-col" id="col1" style="display:none">
+              <div class="ev-head">
+                <span class="ev-title">精排最优补读（Doc*）</span>
+                <span class="ev-source mono" id="t1">—</span>
+              </div>
+              <div class="ev-span" id="a1">—</div>
+              <div class="ev-passage" id="d1"></div>
+              <div class="ev-kv" id="m1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subpanel B: Interactive Top-5 table -->
+        <div class="subpanel" id="sub-top5">
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
+            点击任意一行候选段落，可在下方展开原文并按需调用 RTX 5060 阅读器单段实测该候选的抽取答案与 Δ<sub>ans</sub>。
+          </div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th style="width:76px">E5 位次</th>
+                <th>候选维基条目</th>
+                <th class="r" style="width:112px">E5 双塔分</th>
+                <th class="r" style="width:120px">交叉核验分</th>
+                <th class="r" style="width:152px">系统动作</th>
+              </tr>
+            </thead>
+            <tbody id="top5_body"></tbody>
+          </table>
+
+          <div class="inspector" id="cand_inspector" style="display:none">
+            <div class="inspector-head">
+              <div><b id="insp_title">—</b> <span class="mono" id="insp_meta" style="font-size:12px;color:var(--muted);margin-left:8px"></span></div>
+              <button class="btn sm" id="insp_read_btn">用阅读器单段实测此候选</button>
+            </div>
+            <div id="insp_ans_row" style="display:none;margin-bottom:10px;font-size:13.5px"></div>
+            <div class="ev-passage" id="insp_doc" style="max-height:175px"></div>
+          </div>
+        </div>
+
+        <!-- Subpanel C: Interactive Evidence Provenance Graph & RECONSIDER Local Sentence -->
+        <div class="subpanel" id="sub-graph">
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">点击图中段落或答案节点可快速切换至对应证据段落视图。</div>
+          <div id="graph_box" style="margin-bottom:22px"></div>
+          <div id="loc_box" style="padding-top:16px;border-top:1px solid var(--line);font-size:13.2px;color:var(--ink-2);line-height:1.75"></div>
+        </div>
+      </div>
+
+      <div class="history-row" id="history_row">
+        <span>最近查询：</span>
+        <div id="history_items" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: BUDGET & KNAPSACK LAB ==================== -->
+    <section class="view" id="view-budget">
+      <div class="lab-top">
+        <div>
+          <div class="lab-block-label"><span>评测数据集</span><span class="mono" id="lab_split_meta">—</span></div>
+          <div class="seg" id="lab_split_seg">
+            <button class="active" data-split="test_v3">hi→en 主测试集 (1,215)</button>
+            <button data-split="expanded_v3">hi→en 同文干扰库 (2,237)</button>
+            <button data-split="blind_zhen_v3">zh→en 零调参盲测 (1,579)</button>
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="lab-block-label">
+            <span>升级预算比例</span>
+            <span class="mono" style="color:var(--accent);font-weight:700" id="lab_pct_val">20%</span>
+          </div>
+          <input class="big-slider" id="lab_slider" type="range" min="0" max="9" step="1" value="3">
+          <div class="budget-presets" id="budget_presets">
+            <button class="bp-btn" data-idx="1">10%</button>
+            <button class="bp-btn active" data-idx="3">20% 主配置</button>
+            <button class="bp-btn" data-idx="5">30%</button>
+            <button class="bp-btn" data-idx="6">40%</button>
+            <button class="bp-btn" data-idx="9">100%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip" id="lab_kpis"></div>
+
+      <div class="chart-wrap">
+        <div class="chart-title">
+          <span>预算比例 — 完全匹配率（EM）帕累托前沿 <span style="font-weight:400;font-size:12px;color:var(--muted);margin-left:6px">点击曲线节点可直接切换预算</span></span>
+          <div class="chart-legend">
+            <span class="leg-item"><span class="leg-swatch" style="background:#2563eb;height:2.5px"></span>VoI-CEV Top-5 (BGE-M3)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#b45309;height:2.5px"></span>VoI-CEV Top-5 (mMiniLM)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#9ca3af;border-top:1.5px dashed #9ca3af;height:0"></span>仅首段阅读</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#047857;width:8px;height:8px;border-radius:50%"></span>20% 词元背包点</span>
+          </div>
+        </div>
+        <svg class="chart-svg" id="lab_svg" viewBox="0 0 920 264"></svg>
+      </div>
+
+      <div style="font-size:13.5px;font-weight:600;margin-bottom:10px">20% 代理词元预算下的精确 0-1 背包、贪心与在线门限对比（全词元透明记账）</div>
+      <table class="booktabs">
+        <thead>
+          <tr>
+            <th>分配策略</th>
+            <th class="r">升级题数</th>
+            <th class="r">实际阅读词元</th>
+            <th class="r">实际精排词元</th>
+            <th class="r">命中数</th>
+            <th class="r">改对 / 改错</th>
+            <th class="r">EM (%)</th>
+            <th class="r">F1 (%)</th>
+          </tr>
+        </thead>
+        <tbody id="knap_body"></tbody>
+      </table>
+      <div id="knap_note" style="margin-top:14px;font-size:12.6px;color:var(--ink-2);line-height:1.7;padding:11px 14px;background:var(--surface);border-left:2px solid var(--ok)"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: CASE STUDIES (V2 vs V3) ==================== -->
+    <section class="view" id="view-cases">
+      <div class="cases-layout">
+        <div class="case-list" id="case_list"></div>
+        <div class="case-detail" id="case_detail"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: EVALUATION & ABLATION ==================== -->
+    <section class="view" id="view-eval">
+      <div class="subtabs" id="eval_subtabs" style="margin-top:0">
+        <button class="subtab active" data-esub="main">主对比与等时延检验</button>
+        <button class="subtab" data-esub="mbert">旧版 mBERT 控制变量消融</button>
+        <button class="subtab" data-esub="sens">30 次开发集重抽样稳定性</button>
+        <button class="subtab" data-esub="course">五次课程实验衔接与耗时</button>
+      </div>
+
+      <div class="subpanel active" id="esub-main">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap">
+          <div style="font-size:13px;color:var(--muted)">统一采用冻结 mDeBERTa-v3-SQuAD2 阅读器与 RTX 5060 BF16 实测均耗时</div>
+          <div class="seg" id="eval_split_seg">
+            <button class="active" data-esplit="test_v3">hi→en 主测</button>
+            <button data-esplit="expanded_v3">hi→en 干扰库</button>
+            <button data-esplit="blind_zhen_v3">zh→en 盲测</button>
+          </div>
+        </div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>策略配置</th>
+              <th class="r">升级题数</th>
+              <th class="r">均耗时 (ms)</th>
+              <th class="r">命中</th>
+              <th class="r">改对 / 改错</th>
+              <th class="r">净增</th>
+              <th class="r">EM (%)</th>
+              <th class="r">F1 (%)</th>
+            </tr>
+          </thead>
+          <tbody id="eval_main_body"></tbody>
+        </table>
+        <div id="eval_paired_note" style="margin-top:16px;font-size:12.8px;color:var(--ink-2);line-height:1.75;padding:12px 14px;background:var(--surface);border-left:2px solid var(--accent)"></div>
+      </div>
+
+      <div class="subpanel" id="esub-mbert">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px">完全固定旧版 V2 mBERT-XQuAD 候选与段落不变，仅将原有单段评分器替换为本文去偏交叉核验仲裁器（CEV）</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>仲裁器</th>
+              <th>评测库</th>
+              <th class="r">预算</th>
+              <th class="r">改对 / 改错</th>
+              <th class="r">净增</th>
+              <th class="r">EM (%)</th>
+              <th class="r">F1 (%)</th>
+              <th class="r">McNemar p</th>
+            </tr>
+          </thead>
+          <tbody id="eval_mbert_body"></tbody>
+        </table>
+      </div>
+
+      <div class="subpanel" id="esub-sens">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px">从 217 篇印地语开发文章中按 50 / 100 / 150 篇无放回重抽样 30 次并重训全套参数（均值 ± 标准差与极值区间）</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th>系统与精排器</th>
+              <th>评测集</th>
+              <th class="r">50 篇开发文</th>
+              <th class="r">100 篇开发文</th>
+              <th class="r">150 篇开发文</th>
+              <th class="r">正收益比例</th>
+            </tr>
+          </thead>
+          <tbody id="eval_sens_body"></tbody>
+        </table>
+      </div>
+
+      <div class="subpanel" id="esub-course">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">RTX 5060 Laptop GPU（CUDA BF16，100 题预热实测均值）单组件延迟拆分</div>
+        <div class="kpi-strip" id="lat_strip" style="margin-bottom:24px"></div>
+        <div style="font-size:13.5px;font-weight:600;margin-bottom:10px">与《人工智能》前序五次课程实验的方法衔接与演进</div>
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th style="width:152px">前序实验</th>
+              <th style="width:215px">原有核心技术</th>
+              <th style="width:255px">暴露的主要瓶颈</th>
+              <th>本文 VoI-CEV 融合演进</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>实验一 · 知识表示</b></td><td>三元组图谱与产生式规则</td><td>规则前提固定、缺少实体规范化去重</td><td>发展为字符偏移级规范化答案证据图，消除重复提及分差坍塌</td></tr>
+            <tr><td><b>实验二 · 不确定推理</b></td><td>规则软融合与 D-S 冲突证据折扣</td><td>冲突系数未针对跨语言换答误改校准</td><td>演化为双语类型冲突弱先验特征 + 去位次偏置非对称贝叶斯仲裁</td></tr>
+            <tr><td><b>实验三 · 启发式搜索</b></td><td>BFS / A* / GA 与辅助 MCTS</td><td>固定节点预算忽视异构段落词元代价</td><td>重构为代理词元精确 0-1 背包动态规划与在线边际密度门限 ρ*</td></tr>
+            <tr><td><b>实验四 · 小样本校准</b></td><td>原型分类、特征校准与本地部署</td><td>小样本分布偏移易导致校准低于基线</td><td>冻结骨干 + 507 题分组轻量校准，配 30 次重抽样与零调参盲测</td></tr>
+            <tr class="picked"><td><b>实验五 · StudyRAG</b></td><td>低资源跨语言补检复问原型 (V2)</td><td>仅读第 2 段、无答案缺校准、缺跨段核验</td><td>三阶段解耦 VoI-CEV 框架与 RTX 5060 实时交互系统</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
 
 <script>
 const PRESETS = {
   zh: [
-    {i: 862, label: '中文案例一 · Bob Brown（E5 排 #4 → VoI+CE 救回 1978）'},
-    {i: 838, label: '中文案例二 · Cyclone Nargis（E5 排 #3 → CE 救回天气预测）'},
-    {i: 263, label: '中文案例三 · Windows NT（高置信初答 → VoI 门控直接跳过）'}
+    {i: 862, short: 'Bob Brown (排 #4 救回 1978)'},
+    {i: 838, short: 'Cyclone Nargis (排 #3 救回天气)'},
+    {i: 263, short: 'Windows NT (高置信跳过)'}
   ],
   hi: [
-    {i: 238, label: '印地语案例一 · SPICE 与 CMMI（V2 漏纠 → V3 纠错采纳）'},
-    {i: 406, label: '印地语案例二 · 加拉帕戈斯群岛（V2 误改 → V3 门控保护）'}
+    {i: 238, short: 'SPICE / CMMI (V2 漏纠修复)'},
+    {i: 406, short: '加拉帕戈斯群岛 (V2 误改拦截)'},
+    {i: 829, short: 'Chaman (重复提及修复)'}
   ]
 };
-let jobId = null, statsData = null;
+
+const CASE_STUDIES = [
+  {
+    id: 'zh862', lang: 'zh', idx: 862, badge: '零调参盲测 · 排 #4 救回',
+    title: 'zh#862 · Bob Brown',
+    q: '布朗哪一年被提拔为主任？',
+    gold: '1978',
+    v2: '受仅读 Top-2 局限，系统只能查看 #1 John Eliot Gardiner 与 #2 Robert Mueller，完全错过排在 #4 的真实段落。',
+    v3: '阶段一无答案分跌至 −20.77 并触发年份冲突，VoI 密度 1.681 远超门限 0.551；阶段二交叉精排直接定位 #4 Bob Brown（CE +5.22 vs −7.25），RECONSIDER 局句分 +6.28 vs −6.69，100% 换答 “1978”。',
+    rows: [
+      ['E5 首段 (#1)', 'John Eliot Gardiner', 'Honorary Fellow of King\'s College...', 'Δ_ans = −20.77 · 年份冲突触发'],
+      ['Top-5 交叉精排 (#4)', 'Bob Brown', '1978', 'CE +5.22 · 局句 +6.28 · P(swap)=100%'],
+    ]
+  },
+  {
+    id: 'zh263', lang: 'zh', idx: 263, badge: '按需跳过 · 零精排开销',
+    title: 'zh#263 · Windows NT',
+    q: '谁创造了Windows NT？',
+    gold: 'Microsoft',
+    v2: '若采取全量精排或无门控策略，仍会对这类首段已高度确信的简单题消耗额外交叉编码与补读算力。',
+    v3: '首段直接以高置信抽取出 “Microsoft”（Δ_ans = +16.26，去重分差 > 7），VoI 仅 0.0001（排全集 1,577/1,579），门控直接跳过阶段二，保持 26 ms 级极速响应。',
+    rows: [
+      ['E5 首段 (#1)', 'Windows NT', 'Microsoft', 'Δ_ans = +16.26 · VoI = 0.0001'],
+      ['阶段二动作', '门控跳过', '直接保留 Microsoft', '节省 100% 交叉精排与补读词元'],
+    ]
+  },
+  {
+    id: 'hi238', lang: 'hi', idx: 238, badge: 'V2 漏纠 → V3 成功采纳',
+    title: 'hi#238 · SPICE 与 CMMI',
+    q: 'Spice का इस्तेमाल किसके समान किया जाता है?',
+    gold: 'CMMI',
+    v2: '首段将软件过程标准 SPICE 误检为香料 Chaat masala 并答出 “chili powder”；即便第 2 段抽出了 “CMMI”，单段评分器仍给出 16.4% vs 3.5% 而错失纠错。',
+    v3: '无答案分识别首段不可答（Δ_ans = −1.56），VoI 密度 2.068 触发升级；交叉编码器为软件工程词条打出 +5.47（对比首段 −4.09），RECONSIDER 局句分 +4.78 vs −4.13，以 99.8% 概率采纳 “CMMI”。',
+    rows: [
+      ['E5 首段 (#1)', 'Chaat masala', 'Chaat masala / chili powder', 'Δ_ans = −1.56 · CE = −4.09'],
+      ['Top-5 交叉精排 (#2)', 'Software development process', 'CMMI', 'Δ_ans = +12.73 · CE = +5.47 · 99.8% 换答'],
+    ]
+  },
+  {
+    id: 'hi406', lang: 'hi', idx: 406, badge: 'V2 误改 → V3 双重保护',
+    title: 'hi#406 · 加拉帕戈斯群岛',
+    q: 'वहाँ कितने आबाद द्वीप हैं?',
+    gold: 'Five',
+    v2: '首答 “Five”（有人居住岛屿数）原本正确，但追加段落中的人口数 “12,000” 同属数字类型，单段评分器误将其替换导致失分。',
+    v3: '阶段一首段 Δ_ans = +13.27 使 VoI 降至 0.0651（20% 预算直接跳过）；即使手动强制升级，二阶段交叉核验分 +1.45 vs −0.55，换答概率仅 0.64%，双重保护正确初答 “Five”。',
+    rows: [
+      ['E5 首段 (#1)', 'Galápagos Islands', 'Five', 'Δ_ans = +13.27 · VoI = 0.0651 (建议跳过)'],
+      ['二阶段复核测试', '干扰人口段落', '12,000 (被拦截)', 'CE = −0.55 · P(swap) = 0.64% → 保留 Five'],
+    ]
+  },
+  {
+    id: 'zh838', lang: 'zh', idx: 838, badge: '零调参盲测 · 排 #3 救回',
+    title: 'zh#838 · Cyclone Nargis',
+    q: '气象学家预测哪种天气将出现在印度海岸？',
+    gold: 'Strong waves and gusty winds',
+    v2: '双塔将正确段落排在第 3 位，仅读 Top-2 策略永远无法覆盖。',
+    v3: '首段 Δ_ans 跌至 −23.00，VoI 高达 0.6860（全集第 12/1,579）；交叉编码器从 Top-5 准确选出第 3 位 Cyclone Nargis 并以 99.7% 概率换答 “Strong waves and gusty winds”。',
+    rows: [
+      ['E5 首段 (#1)', '干扰气旋段落', 'Tropical cyclones', 'Δ_ans = −23.00 · VoI = 0.6860'],
+      ['Top-5 交叉精排 (#3)', 'Cyclone Nargis', 'Strong waves and gusty winds', 'Δ_ans = +5.80 · P(swap) = 99.7%'],
+    ]
+  },
+  {
+    id: 'hi829', lang: 'hi', idx: 829, badge: '重复提及修复 · V2 漏纠',
+    title: 'hi#829 · Chaman（重复提及分差坍塌）',
+    q: 'बलोचिस्तान प्रांत के उत्तरी भाग में कौन सा दूसरा सबसे बड़ा शहर है?',
+    gold: 'Chaman',
+    v2: '第 2 段包含正确答案 “Chaman” 且在段内多次出现，传统次优跨度分差坍塌，导致旧评分器低估第 2 段置信度并错失纠错。',
+    v3: '规范化答案证据图合并重复提及并保留真实异值分差 m_dist；阶段一 VoI = 0.4353（排 85/1,215）进入升级，交叉精排给出 +4.88 vs −1.57，以 96.4% 概率完成换答。',
+    rows: [
+      ['E5 首段 (#1)', '无关地区条目', '错误城市名', 'Δ_ans = −2.95 · CE = −1.57'],
+      ['Top-5 交叉精排 (#2)', 'Chaman', 'Chaman', 'Δ_ans = +7.02 · CE = +4.88 · P(swap)=96.4%'],
+    ]
+  },
+  {
+    id: 'hi929', lang: 'hi', idx: 929, badge: '边界案例 · AmbigQA 歧义',
+    title: 'hi#929 · 2004 年奥运会参赛国数',
+    q: 'खेलों में कितने देशों में प्रतिस्पर्धा हुई?',
+    gold: '201 / 202',
+    v2: 'V2 中该题被列为漏纠案例，但两段原文分别围绕 2004 年奥运会给出 201 与 202 两个合法口径。',
+    v3: 'BGE-M3 为两段打出完全相同的相关性分（+1.23 vs +1.23），揭示其本质为开放域多口径标注歧义（AmbigQA），而非排序器失效。',
+    rows: [
+      ['候选口径 A', '2004 Summer Olympics (段 A)', '201', 'BGE-M3 CE = +1.23'],
+      ['候选口径 B', '2004 Summer Olympics (段 B)', '202', 'BGE-M3 CE = +1.23（口径歧义边界）'],
+    ]
+  },
+  {
+    id: 'zh1367', lang: 'zh', idx: 1367, badge: '边界案例 · 直译术语漂移',
+    title: 'zh#1367 · TRISO 燃料颗粒（盲测唯一 20% 误改）',
+    q: '是谁最初制造了三重燃料颗粒？',
+    gold: 'the United Kingdom',
+    v2: '跨语言直译专有名词在双塔与阅读器间普遍存在词面失配风险。',
+    v3: '中文“三重燃料颗粒”对应英文缩写 “TRISO fuel particles”，跨语词面落差导致 mDeBERTa 虽然在首段答对了 “United Kingdom”，却给出 −14.71 低分进而触发换答（盲测 20% 预算仅此 1 例误改，+60/−1）。',
+    rows: [
+      ['E5 首段 (#1)', 'Nuclear fuel', 'United Kingdom（正确）', 'Δ_ans = −14.71（直译术语失配低估）'],
+      ['二阶段误换 (#3)', '干扰发明条目', 'Thomas Midgley, Jr.', '未来方向：跨语言专名术语对齐'],
+    ]
+  }
+];
+
+const VIEW_META = {
+  qa: ['实时问答检索', '阶段一零精排门控，按需触发 Top-5 交叉核验与单段补读'],
+  budget: ['预算与背包模拟', '交互调节升级预算比例，观察帕累托前沿与 0-1 代理词元背包收益'],
+  cases: ['典型案例对照', '逐环节剖析 V2 经典失误与零调参中文盲测案例，支持一键实时复跑'],
+  eval: ['评测总览与消融', '全量配对统计、等时延检验、旧版 mBERT 控制变量及 30 次重抽样稳定性']
+};
+
+let state = {
+  view: 'qa',
+  lang: 'zh',
+  ce: 'mminilm',
+  labSplit: 'test_v3',
+  evalSplit: 'test_v3',
+  jobId: null,
+  lastStart: null,
+  lastExpand: null,
+  stats: null,
+  history: [],
+  selectedCandRank: null
+};
 
 function esc(s){return (s||'').replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
 function highlight(doc, lo, hi){
+  if(!doc) return '';
   if(hi<=lo || lo<0 || hi>doc.length) return esc(doc);
   return esc(doc.slice(0,lo)) + '<mark>' + esc(doc.slice(lo,hi)) + '</mark>' + esc(doc.slice(hi));
 }
 
-function populateExamples(){
-  const lang = document.getElementById('lang').value;
-  const sel = document.getElementById('examples');
-  sel.innerHTML = PRESETS[lang].map(x=>`<option value="${x.i}">${x.label}</option>`).join('');
-  loadExample();
+/* ---------- Navigation & Context-Aware Topbar ---------- */
+function syncTopbarControls(){
+  document.getElementById('lang_seg').style.display = (state.view === 'qa') ? 'inline-flex' : 'none';
+  document.getElementById('ce_seg').style.display = (state.view === 'cases') ? 'none' : 'inline-flex';
 }
 
-async function loadExample(){
-  const lang = document.getElementById('lang').value;
-  const idx = document.getElementById('examples').value;
-  const r = await fetch(`/example?lang=${lang}&i=${idx}`).then(x=>x.json());
-  document.getElementById('q').value = r.q;
+function switchView(v){
+  state.view = v;
+  window.scrollTo({top: 0, behavior: 'instant'});
+  document.querySelectorAll('#main_nav .nav-item').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  document.querySelectorAll('.view').forEach(sec=>sec.classList.toggle('active', sec.id==='view-'+v));
+  document.getElementById('view_title').textContent = VIEW_META[v][0];
+  document.getElementById('view_desc').textContent = VIEW_META[v][1];
+  syncTopbarControls();
+  if(v==='budget') renderBudgetLab();
+  if(v==='eval') renderEvalView();
+  if(v==='cases') renderCaseList();
 }
 
-document.getElementById('lang').onchange = populateExamples;
-document.getElementById('examples').onchange = loadExample;
+function switchQaSubtab(sub){
+  document.querySelectorAll('#qa_subtabs .subtab').forEach(b=>b.classList.toggle('active', b.dataset.sub===sub));
+  document.querySelectorAll('#qa_result .subpanel').forEach(p=>p.classList.toggle('active', p.id==='sub-'+sub));
+}
 
-document.getElementById('go').onclick = async () => {
-  const q = document.getElementById('q').value.trim();
-  const lang = document.getElementById('lang').value;
-  const ce = document.getElementById('ce').value;
-  if(!q) return;
-  document.getElementById('go').disabled = true;
-  document.getElementById('more').disabled = true;
-  document.getElementById('answer').textContent = '正在执行双塔检索与无答案校准阅读…';
-  const r = await fetch(`/start?lang=${lang}&ce=${ce}&q=${encodeURIComponent(q)}`).then(x=>x.json());
-  jobId = r.id;
-  document.getElementById('t0').textContent = `${r.title0} · E5 ${r.scores[0].toFixed(4)}`;
-  document.getElementById('a0').textContent = r.span0.text || '(无答案)';
-  document.getElementById('d0').innerHTML = highlight(r.doc0, r.span0.lo, r.span0.hi);
-  document.getElementById('m0').innerHTML =
-    `<span>无答案校正分 Δ_ans: <b>${r.span0.ans_score.toFixed(2)}</b></span>`+
-    `<span>去重分差: <b>${r.span0.distinct_margin.toFixed(2)}</b></span>`+
-    `<span>候选熵: <b>${r.span0.entropy.toFixed(2)}</b></span>`+
-    `<span>提及数: <b>${r.span0.corroboration}</b></span>`+
-    `<span>规则冲突: <b>${r.conflict0 ? '触发' : '无'}</b></span>`;
-  document.getElementById('voi_kv').innerHTML =
-    `<span>初答错险 P(y0=0): <b>${(100*r.p_err).toFixed(1)}%</b></span>`+
-    `<span>Top-5 潜能 P(2≤R≤5): <b>${(100*r.p_pool).toFixed(1)}%</b></span>`+
-    `<span>期望信息价值 VoI: <b>${r.voi.toFixed(4)}</b></span>`+
-    `<span>代理词元代价: <b>${r.proxy_cost}</b></span>`+
-    `<span>单位代价密度(VoI/千词元): <b>${(1000*r.density).toFixed(3)}</b> (门限 ${(1000*r.rho_star).toFixed(3)})</span>`;
-  const gb = document.getElementById('gate_badge');
-  gb.textContent = r.recommend_escalate ? '建议触发升级' : '首答高置信 · 建议跳过';
-  gb.className = 'tag ' + (r.recommend_escalate ? 'amber' : 'ok');
-  document.getElementById('answer').textContent = `首段回答：${r.span0.text || '(空)'}`;
-  document.getElementById('timing').textContent = `设备 ${r.device.toUpperCase()} · E5 ${r.e5_ms} ms + 首段阅读 ${r.read1_ms} ms = ${r.total_ms} ms`;
-  document.getElementById('t1').textContent = '待触发';
-  document.getElementById('a1').textContent = '—';
-  document.getElementById('d1').textContent = '点击“触发 Top-5 交叉核验与补读”执行交叉精排与单段补读。';
-  document.getElementById('m1').innerHTML = '';
-  document.getElementById('top5_body').innerHTML = r.titles.map((t,i)=>`<tr><td>#${i+1}</td><td>${esc(t)}</td><td>${r.scores[i].toFixed(4)}</td><td>—</td><td>—</td></tr>`).join('');
-  document.getElementById('ce_badge').textContent = '尚未调用';
-  document.getElementById('loc_box').textContent = '证据图路径：q → d0 → a0（未进入二阶段）';
-  document.getElementById('go').disabled = false;
-  document.getElementById('more').disabled = false;
+document.querySelectorAll('#main_nav .nav-item').forEach(btn=>{ btn.onclick = () => switchView(btn.dataset.view); });
+document.querySelectorAll('#qa_subtabs .subtab').forEach(btn=>{ btn.onclick = () => switchQaSubtab(btn.dataset.sub); });
+
+document.querySelectorAll('#lang_seg button').forEach(btn=>{
+  btn.onclick = () => {
+    state.lang = btn.dataset.lang;
+    document.querySelectorAll('#lang_seg button').forEach(b=>b.classList.toggle('active', b===btn));
+    renderPresets();
+  };
+});
+
+document.querySelectorAll('#ce_seg button').forEach(btn=>{
+  btn.onclick = () => {
+    const prev = state.ce;
+    state.ce = btn.dataset.ce;
+    document.querySelectorAll('#ce_seg button').forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById('ce_status').textContent = state.ce==='mminilm' ? 'CE: mMiniLM-v2 (118M)' : 'CE: BGE-M3 (568M)';
+    if(state.view==='budget') renderBudgetLab();
+    if(state.view==='eval') renderEvalView();
+    if(state.view==='qa' && state.lastStart && prev !== state.ce){
+      const btnRe = document.getElementById('rerun_ce_btn');
+      btnRe.style.display = 'inline-flex';
+      btnRe.textContent = `改用 ${state.ce==='bgem3'?'BGE-M3':'mMiniLM'} 重跑`;
+    }
+  };
+});
+
+document.querySelectorAll('#eval_subtabs .subtab').forEach(btn=>{
+  btn.onclick = () => {
+    document.querySelectorAll('#eval_subtabs .subtab').forEach(b=>b.classList.toggle('active', b===btn));
+    document.querySelectorAll('#view-eval .subpanel').forEach(p=>p.classList.toggle('active', p.id==='esub-'+btn.dataset.esub));
+  };
+});
+
+const qInput = document.getElementById('q');
+const clearBtn = document.getElementById('clear_q');
+function syncClearBtn(){ clearBtn.classList.toggle('show', qInput.value.length > 0); }
+qInput.addEventListener('input', syncClearBtn);
+clearBtn.onclick = () => { qInput.value = ''; syncClearBtn(); qInput.focus(); };
+
+function renderPresets(){
+  const items = PRESETS[state.lang];
+  document.getElementById('preset_strip').innerHTML =
+    '<span class="preset-label">快捷示例：</span>' +
+    items.map(x=>`<button class="preset-btn" onclick="runQuickPreset('${state.lang}',${x.i})">${esc(x.short)}</button>`).join('');
+}
+
+async function runQuickPreset(lang, idx, autoExpand=false){
+  if(state.view!=='qa') switchView('qa');
+  if(state.lang!==lang){
+    state.lang = lang;
+    document.querySelectorAll('#lang_seg button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+    renderPresets();
+  }
+  const ex = await fetch(`/example?lang=${lang}&i=${idx}`).then(r=>r.json());
+  qInput.value = ex.q;
+  syncClearBtn();
+  await runStage1();
+  if(autoExpand) await runStage2();
+}
+
+/* ---------- Live QA Stage 1 & Interactive VoI Threshold ---------- */
+function setSteps(s1, s2, s3){
+  const cfg = [[document.getElementById('st1'), s1, '1'], [document.getElementById('st2'), s2, '2'], [document.getElementById('st3'), s3, '3']];
+  for(const [el, cls, num] of cfg){
+    el.className = 'step' + (cls ? ' '+cls : '');
+    el.querySelector('.step-dot').innerHTML = cls==='done' ? '✓' : num;
+  }
+}
+
+function updateGateUI(){
+  const r = state.lastStart;
+  if(!r) return;
+  const dens1k = 1000 * r.density;
+  const rho1k = parseFloat(document.getElementById('rho_slider').value);
+  document.getElementById('rho_val').textContent = rho1k.toFixed(3);
+  const trig = dens1k >= rho1k;
+
+  const maxScale = Math.max(2.5, dens1k * 1.15);
+  document.getElementById('gate_bar_fill').style.width = Math.min(100, (dens1k / maxScale) * 100).toFixed(1) + '%';
+  document.getElementById('gate_bar_fill').className = 'gate-bar-fill' + (trig ? ' trigger' : '');
+  document.getElementById('gate_bar_mark').style.left = Math.min(99, (rho1k / maxScale) * 100).toFixed(1) + '%';
+  document.getElementById('gate_verdict_text').textContent = trig ? '建议触发升级' : '高置信 · 建议跳过';
+  document.getElementById('gate_verdict_text').style.color = trig ? 'var(--warn)' : 'var(--ok)';
+  document.getElementById('gate_ratio_text').textContent = `${dens1k.toFixed(3)} ${trig?'≥':'<'} ${rho1k.toFixed(3)} VoI/千词元`;
+
+  if(!state.lastExpand){
+    const tag = document.getElementById('verdict_tag');
+    tag.textContent = trig ? 'VoI 建议升级精排' : 'VoI 建议保留首答';
+    tag.className = 'state-tag ' + (trig ? 'warn' : 'ok');
+  }
+}
+
+document.getElementById('rho_slider').oninput = updateGateUI;
+document.getElementById('rho_reset').onclick = () => {
+  if(!state.lastStart) return;
+  document.getElementById('rho_slider').value = (1000 * state.lastStart.rho_star).toFixed(3);
+  updateGateUI();
 };
 
-document.getElementById('more').onclick = async () => {
-  if(!jobId) return;
-  document.getElementById('more').disabled = true;
-  const r = await fetch(`/expand?id=${jobId}`).then(x=>x.json());
-  document.getElementById('t1').textContent = `原 #${r.alt_rank} · ${r.alt_title}`;
+async function runStage1(){
+  const q = qInput.value.trim();
+  if(!q) return;
+  const goBtn = document.getElementById('go');
+  const moreBtn = document.getElementById('more');
+  goBtn.disabled = true;
+  goBtn.innerHTML = '<span class="spin"></span>首读中';
+  moreBtn.disabled = true;
+  moreBtn.style.display = 'inline-flex';
+  document.getElementById('rerun_ce_btn').style.display = 'none';
+  setSteps('running', '', '');
+  document.getElementById('timing').textContent = '正在执行 E5 召回与 mDeBERTa 无答案校准首读…';
+
+  const r = await fetch(`/start?lang=${state.lang}&ce=${state.ce}&q=${encodeURIComponent(q)}`).then(x=>x.json());
+  state.jobId = r.id;
+  state.lastStart = r;
+  state.lastExpand = null;
+  state.selectedCandRank = null;
+
+  document.getElementById('dev_status').textContent = `就绪 · ${r.device.toUpperCase()} BF16`;
+  document.getElementById('qa_empty').style.display = 'none';
+  document.getElementById('qa_result').style.display = 'block';
+
+  setSteps('done', 'done', '');
+  document.getElementById('verdict_title').textContent = '阶段一首段回答';
+  document.getElementById('verdict_delta').textContent = '';
+  document.getElementById('answer').textContent = r.span0.text || '(无答案)';
+  document.getElementById('timing').textContent = `阶段一：E5 ${r.e5_ms} ms + 首段阅读 ${r.read1_ms} ms = ${r.total_ms} ms（未调用交叉编码器）`;
+
+  const ansCls = r.span0.ans_score < 0 ? 'danger' : (r.span0.ans_score > 6 ? 'ok' : '');
+  document.getElementById('voi_metrics').innerHTML = `
+    <div class="metric-item"><span class="k">无答案校正分 Δ<sub>ans</sub></span><span class="v ${ansCls}">${r.span0.ans_score.toFixed(2)}</span></div>
+    <div class="metric-item"><span class="k">初答错险 P(y₁=0)</span><span class="v">${(100*r.p_err).toFixed(1)}%</span></div>
+    <div class="metric-item"><span class="k">Top-5 潜能 P(2≤R≤5)</span><span class="v">${(100*r.p_pool).toFixed(1)}%</span></div>
+    <div class="metric-item"><span class="k">期望信息价值 VoI</span><span class="v">${r.voi.toFixed(4)}</span></div>
+    <div class="metric-item"><span class="k">代理词元 / 冲突</span><span class="v ${r.conflict0?'warn':''}">${r.proxy_cost} tok · ${r.conflict0?'触发':'无'}</span></div>
+  `;
+  document.getElementById('rho_slider').value = (1000 * r.rho_star).toFixed(3);
+  updateGateUI();
+
+  document.getElementById('ev_grid').className = 'evidence-grid single';
+  document.getElementById('col1').style.display = 'none';
+  document.getElementById('t0').textContent = `#1 ${r.title0} · E5 ${r.scores[0].toFixed(4)}`;
+  document.getElementById('a0').textContent = r.span0.text || '(无答案)';
+  document.getElementById('d0').className = 'ev-passage';
+  document.getElementById('d0').innerHTML = highlight(r.doc0, r.span0.lo, r.span0.hi);
+  document.getElementById('m0').innerHTML =
+    `<span>Δ<sub>ans</sub>: <b>${r.span0.ans_score.toFixed(2)}</b></span>`+
+    `<span>去重分差: <b>${r.span0.distinct_margin.toFixed(2)}</b></span>`+
+    `<span>候选熵: <b>${r.span0.entropy.toFixed(2)}</b></span>`+
+    `<span>佐证提及: <b>${r.span0.corroboration}</b></span>`+
+    `<span>规则冲突: <b>${r.conflict0?'触发':'无'}</b></span>`;
+
+  document.getElementById('top5_badge').textContent = '(未精排)';
+  renderTop5Table(r.titles.map((title, j)=>({
+    rank: j+1, title, e5: r.scores[j], ce: null, picked: false, doc: (j===0 ? r.doc0 : (r.docs_preview[j] + '…'))
+  })));
+  document.getElementById('cand_inspector').style.display = 'none';
+  renderEvidenceGraph(r, null);
+
+  if(!state.history.some(h=>h.q===q && h.lang===state.lang)){
+    state.history.unshift({q, lang: state.lang});
+    if(state.history.length > 5) state.history.pop();
+    renderHistory();
+  }
+
+  goBtn.disabled = false;
+  goBtn.textContent = '检索首段';
+  moreBtn.disabled = false;
+  moreBtn.textContent = '触发 Top-5 精排与补读';
+}
+
+async function runStage2(){
+  if(!state.jobId) return;
+  const moreBtn = document.getElementById('more');
+  moreBtn.disabled = true;
+  moreBtn.innerHTML = '<span class="spin"></span>精排补读中';
+  setSteps('done', 'done', 'running');
+
+  const r = await fetch(`/expand?id=${state.jobId}`).then(x=>x.json());
+  state.lastExpand = r;
+  setSteps('done', 'done', 'done');
+
+  document.getElementById('verdict_title').textContent = r.swap ? '最终仲裁答案 · 已纠错换答' : '最终仲裁答案 · 保留首答';
+  const tag = document.getElementById('verdict_tag');
+  tag.textContent = r.swap ? `原 #${r.alt_rank} 胜出 · P(swap) ${(100*r.p_swap).toFixed(1)}%` : `保留 #1 · P(swap) ${(100*r.p_swap).toFixed(1)}% ≤ ${(100*r.tau).toFixed(0)}%`;
+  tag.className = 'state-tag ' + (r.swap ? 'ok' : 'info');
+
+  const ce0 = r.top5_table[0].ce, ce1 = r.top5_table[r.alt_rank-1].ce;
+  document.getElementById('verdict_delta').textContent =
+    `Δ_ans ${state.lastStart.span0.ans_score.toFixed(1)} → ${r.span1.ans_score.toFixed(1)} · CE ${ce0.toFixed(2)} → ${ce1.toFixed(2)}`;
+  document.getElementById('answer').textContent = r.final_answer || '(无答案)';
+  document.getElementById('timing').textContent =
+    `阶段一 ${state.lastStart.total_ms} ms ｜ 阶段二：CE5 ${r.ce_ms} ms + 补读 ${r.read2_ms} ms + 局句 ${r.loc_ms} ms = ${r.total_expand_ms} ms`;
+
+  document.getElementById('ev_grid').className = 'evidence-grid';
+  document.getElementById('col1').style.display = 'block';
+  document.getElementById('d0').className = 'ev-passage' + (!r.swap ? ' winning' : '');
+  document.getElementById('d1').className = 'ev-passage' + (r.swap ? ' winning' : '');
+  document.getElementById('t1').textContent = `原 #${r.alt_rank} ${r.alt_title}`;
   document.getElementById('a1').textContent = r.span1.text || '(无答案)';
   document.getElementById('d1').innerHTML = highlight(r.alt_doc, r.span1.lo, r.span1.hi);
   document.getElementById('m1').innerHTML =
-    `<span>Δ_ans: <b>${r.span1.ans_score.toFixed(2)}</b></span>`+
+    `<span>Δ<sub>ans</sub>: <b>${r.span1.ans_score.toFixed(2)}</b></span>`+
     `<span>去重分差: <b>${r.span1.distinct_margin.toFixed(2)}</b></span>`+
-    `<span>换答概率 P(swap): <b>${(100*r.p_swap).toFixed(1)}%</b> (门限 ${(100*r.tau).toFixed(0)}%)</span>`+
-    `<span>仲裁: <b>${r.swap ? '采纳补检答案' : '保留原答'}</b></span>`;
-  document.getElementById('top5_body').innerHTML = r.top5_table.map(x=>
-    `<tr class="${x.picked?'picked':''}"><td>#${x.rank}</td><td>${esc(x.title)}</td><td>${x.e5.toFixed(4)}</td><td>${x.ce.toFixed(2)}</td><td>${x.picked?'★ 补读':(x.rank===1?'首段':'跳过')}</td></tr>`
-  ).join('');
-  document.getElementById('ce_badge').textContent = `Top-5 CE ${r.ce_ms} ms`;
-  document.getElementById('loc_box').innerHTML =
-    `<b>RECONSIDER 局部句核验：</b>Doc1 局句分 <b>${r.ce_loc0.toFixed(2)}</b> vs Doc* 局句分 <b>${r.ce_loc1.toFixed(2)}</b>（+${r.loc_ms} ms）`;
-  document.getElementById('answer').textContent = `最终仲裁答案（${r.swap ? '已纠错换答' : '保留首答'}）：${r.final_answer}`;
-  document.getElementById('timing').textContent += ` ｜ 升级耗时：CE5 ${r.ce_ms} ms + 补读 ${r.read2_ms} ms + 局句 ${r.loc_ms} ms = ${r.total_expand_ms} ms`;
-};
+    `<span>换答概率: <b>${(100*r.p_swap).toFixed(1)}%</b> (门限 ${(100*r.tau).toFixed(0)}%)</span>`+
+    `<span>仲裁: <b>${r.swap ? '采纳补读答案' : '保留首答'}</b></span>`;
 
-function renderStats(){
-  if(!statsData) return;
-  const ce = document.getElementById('ce').value;
-  const spName = document.getElementById('split_sel').value;
-  const sp = statsData.models[ce].splits[spName];
-  const m = sp.methods;
-  const k = sp.knapsack;
-  document.getElementById('kpis').innerHTML = [
-    {num: `${m.first.em.toFixed(2)}% → ${m.voi_cev_t5.em.toFixed(2)}%`, lbl: `20% VoI-CEV Top-5 EM (+${m.voi_cev_t5.fixes}/-${m.voi_cev_t5.losses}, p=${m.voi_cev_t5.p_mcnemar_vs_first.toFixed(4)})`},
-    {num: `${m.voi_cev_t5.avg_ms} ms/题`, lbl: `端到端均时延（全量 Top-5 CE 需 ${m.full_cev_t5.avg_ms} ms）`},
-    {num: `${k.exact_knapsack.em.toFixed(2)}% (+${k.exact_knapsack.net})`, lbl: `20% 代理词元背包（覆盖 ${k.exact_knapsack.k} 题短段）`},
-    {num: `${m.voi_cev_t5_40.em.toFixed(2)}% (+${m.voi_cev_t5_40.net})`, lbl: `40% 预算（保留全量增益的 ${(100*m.voi_cev_t5_40.net/Math.max(1,m.full_cev_t5.net)).toFixed(1)}%）`}
-  ].map(x=>`<div class="kpi"><div class="num">${x.num}</div><div class="lbl">${x.lbl}</div></div>`).join('');
+  document.getElementById('top5_badge').textContent = `(选中 #${r.alt_rank} · ${r.ce_ms} ms)`;
+  renderTop5Table(r.top5_table);
+  renderEvidenceGraph(state.lastStart, r);
 
-  const pts = sp.curve;
-  const minY = Math.floor(Math.min(...pts.map(p=>p.em)) - 1);
-  const maxY = Math.ceil(Math.max(...pts.map(p=>p.em)) + 1);
-  const px = p => 55 + (p.budget_pct / 100) * 810;
-  const py = p => 112 - ((p.em - minY) / Math.max(1, maxY - minY)) * 92;
-  const dPath = pts.map((p,i)=>(i?'L':'M')+px(p).toFixed(1)+','+py(p).toFixed(1)).join(' ');
-  const dots = pts.map(p=>`<circle cx="${px(p).toFixed(1)}" cy="${py(p).toFixed(1)}" r="4" fill="#0f5c63"/><text x="${px(p).toFixed(1)}" y="${(py(p)-8).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#102a30">${p.em.toFixed(1)}%</text><text x="${px(p).toFixed(1)}" y="128" text-anchor="middle" font-size="10.5" fill="#52696f">${p.budget_pct}%</text>`).join('');
-  document.getElementById('chart').innerHTML =
-    `<line x1="55" y1="112" x2="865" y2="112" stroke="#c8d6d3"/>`+
-    `<path d="${dPath}" fill="none" stroke="#0f5c63" stroke-width="2.4"/>`+ dots;
+  // Replace stale disabled primary CTA with clean quiet state (no faded blue block!)
+  moreBtn.style.display = 'none';
 }
 
-document.getElementById('split_sel').onchange = renderStats;
-document.getElementById('ce').addEventListener('change', renderStats);
+document.getElementById('rerun_ce_btn').onclick = async () => {
+  await runStage1();
+  await runStage2();
+};
 
-fetch('/stats').then(r=>r.json()).then(d=>{statsData=d; renderStats();});
-populateExamples();
+document.getElementById('copy_ans_btn').onclick = async () => {
+  const txt = document.getElementById('answer').textContent;
+  try { await navigator.clipboard.writeText(txt); } catch(_) {}
+  const btn = document.getElementById('copy_ans_btn');
+  btn.textContent = '已复制';
+  setTimeout(()=>{ btn.textContent = '复制答案'; }, 1200);
+};
+
+function renderTop5Table(rows){
+  const body = document.getElementById('top5_body');
+  body.innerHTML = rows.map(x=>`
+    <tr class="clickable ${x.picked?'picked':''}" data-rank="${x.rank}">
+      <td class="mono">#${x.rank}</td>
+      <td>${esc(x.title)}</td>
+      <td class="r mono">${x.e5.toFixed(4)}</td>
+      <td class="r mono">${x.ce===null ? '—' : (x.ce>0?'+':'')+x.ce.toFixed(2)}</td>
+      <td class="r" style="white-space:nowrap">${x.picked ? '★ 补读核验' : (x.rank===1 ? '首段已读' : '跳过 · 点击查看')}</td>
+    </tr>
+  `).join('');
+
+  body.querySelectorAll('tr').forEach((tr, idx)=>{ tr.onclick = () => openCandInspector(rows[idx]); });
+}
+
+function openCandInspector(row){
+  state.selectedCandRank = row.rank;
+  document.querySelectorAll('#top5_body tr').forEach(tr=>tr.classList.toggle('selected-row', Number(tr.dataset.rank)===row.rank));
+  const box = document.getElementById('cand_inspector');
+  box.style.display = 'block';
+  document.getElementById('insp_title').textContent = `候选 #${row.rank} · ${row.title}`;
+  document.getElementById('insp_meta').textContent = `E5 ${row.e5.toFixed(4)}` + (row.ce!==null ? ` · CE ${row.ce.toFixed(2)}` : '');
+  document.getElementById('insp_doc').textContent = row.doc || '';
+  document.getElementById('insp_ans_row').style.display = 'none';
+  const btn = document.getElementById('insp_read_btn');
+  btn.disabled = false;
+  btn.textContent = '用阅读器单段实测此候选';
+}
+
+document.getElementById('insp_read_btn').onclick = async () => {
+  if(!state.jobId || !state.selectedCandRank) return;
+  const btn = document.getElementById('insp_read_btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>GPU 实测中';
+  const r = await fetch(`/read_candidate?id=${state.jobId}&rank=${state.selectedCandRank}`).then(x=>x.json());
+  const ansRow = document.getElementById('insp_ans_row');
+  ansRow.style.display = 'block';
+  ansRow.innerHTML = `实时单段抽取：<b>${esc(r.span.text||'(空)')}</b>　<span class="mono" style="color:var(--muted);font-size:12px">Δ_ans=${r.span.ans_score.toFixed(2)} · 去重分差=${r.span.distinct_margin.toFixed(2)} · 耗时 ${r.read_ms} ms</span>`;
+  document.getElementById('insp_doc').innerHTML = highlight(r.doc, r.span.lo, r.span.hi);
+  btn.textContent = '已完成单段实测';
+};
+
+function clipText(s, n){ return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+function renderEvidenceGraph(s1, s2){
+  const a0Raw = s1.span0.text || '(空)';
+  const a1Raw = s2 ? (s2.span1.text || '(空)') : '尚未补读';
+  const a0 = esc(clipText(a0Raw, 26));
+  const a1 = esc(clipText(a1Raw, 26));
+  const win1 = s2 && s2.swap;
+  const svg = `
+    <svg viewBox="0 0 880 190" style="width:100%;max-width:880px;display:block">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0 1L10 5L0 9z" fill="#6b7280"/>
+        </marker>
+        <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0 1L10 5L0 9z" fill="#047857"/>
+        </marker>
+      </defs>
+      <g class="g-node" onclick="switchQaSubtab('evidence')">
+        <title>输入问题</title>
+        <rect x="8" y="70" width="148" height="46" rx="3" fill="#f8f9fb" stroke="#111827" stroke-width="1.2"/>
+        <text x="82" y="89" text-anchor="middle" font-size="11.5" font-weight="600" fill="#111827">输入问题 q</text>
+        <text x="82" y="106" text-anchor="middle" font-size="10.5" fill="#6b7280">VoI = ${s1.voi.toFixed(3)}</text>
+      </g>
+
+      <!-- Path 1 -->
+      <line x1="156" y1="84" x2="256" y2="42" stroke="${!win1?'#047857':'#9ca3af'}" stroke-width="1.4" marker-end="url(#${!win1?'arr-ok':'arr'})"/>
+      <text x="200" y="51" text-anchor="middle" font-size="10.5" fill="#6b7280">E5 ${s1.scores[0].toFixed(3)}</text>
+      <g class="g-node" onclick="switchQaSubtab('evidence')">
+        <title>${esc(s1.title0)}</title>
+        <rect x="260" y="18" width="218" height="46" rx="3" fill="#fff" stroke="${!win1?'#047857':'#d1d5db'}" stroke-width="1.2"/>
+        <text x="369" y="37" text-anchor="middle" font-size="11.5" font-weight="600" fill="#111827">d1: ${esc(clipText(s1.title0,22))}</text>
+        <text x="369" y="53" text-anchor="middle" font-size="10.5" fill="#6b7280">Δ_ans=${s1.span0.ans_score.toFixed(2)}${s2?' · CE='+s2.top5_table[0].ce.toFixed(2):''}</text>
+      </g>
+
+      <line x1="478" y1="41" x2="572" y2="41" stroke="${!win1?'#047857':'#9ca3af'}" stroke-width="1.4" marker-end="url(#${!win1?'arr-ok':'arr'})"/>
+      <text x="525" y="33" text-anchor="middle" font-size="10" fill="#6b7280">[${s1.span0.lo}:${s1.span0.hi}]</text>
+      <g class="g-node" onclick="switchQaSubtab('evidence')">
+        <title>${esc(a0Raw)}</title>
+        <rect x="576" y="18" width="292" height="46" rx="3" fill="${!win1?'#ecfdf5':'#fff'}" stroke="${!win1?'#047857':'#d1d5db'}" stroke-width="1.2"/>
+        <text x="722" y="37" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">a1: ${a0}</text>
+        <text x="722" y="53" text-anchor="middle" font-size="10.5" fill="#6b7280">去重分差=${s1.span0.distinct_margin.toFixed(2)} · 冲突=${s1.conflict0?'是':'否'}</text>
+      </g>
+
+      <!-- Path 2 -->
+      <line x1="156" y1="102" x2="256" y2="144" stroke="${win1?'#047857':'#9ca3af'}" stroke-dasharray="${s2?'':'4,3'}" stroke-width="1.4" marker-end="url(#${win1?'arr-ok':'arr'})"/>
+      <text x="195" y="150" text-anchor="middle" font-size="10.5" fill="#6b7280">${s2?'Top-5 CE → #'+s2.alt_rank:'未触发'}</text>
+      <g class="g-node" onclick="switchQaSubtab(state.lastExpand?'evidence':'top5')">
+        <title>${s2?esc(s2.alt_title):'点击查看 Top-5 候选'}</title>
+        <rect x="260" y="122" width="218" height="46" rx="3" fill="#fff" stroke="${win1?'#047857':'#d1d5db'}" stroke-dasharray="${s2?'':'4,3'}" stroke-width="1.2"/>
+        <text x="369" y="141" text-anchor="middle" font-size="11.5" font-weight="600" fill="${s2?'#111827':'#9ca3af'}">${s2?'d*: '+esc(clipText(s2.alt_title,22)):'待触发补读段 d*'}</text>
+        <text x="369" y="157" text-anchor="middle" font-size="10.5" fill="#6b7280">${s2?'Δ_ans='+s2.span1.ans_score.toFixed(2)+' · CE='+s2.top5_table[s2.alt_rank-1].ce.toFixed(2):'零开销跳过'}</text>
+      </g>
+
+      <line x1="478" y1="145" x2="572" y2="145" stroke="${win1?'#047857':'#9ca3af'}" stroke-dasharray="${s2?'':'4,3'}" stroke-width="1.4" marker-end="url(#${win1?'arr-ok':'arr'})"/>
+      <text x="525" y="137" text-anchor="middle" font-size="10" fill="#6b7280">${s2?'['+s2.span1.lo+':'+s2.span1.hi+']':''}</text>
+      <g class="g-node" onclick="switchQaSubtab('evidence')">
+        <title>${esc(a1Raw)}</title>
+        <rect x="576" y="122" width="292" height="46" rx="3" fill="${win1?'#ecfdf5':'#fff'}" stroke="${win1?'#047857':'#d1d5db'}" stroke-dasharray="${s2?'':'4,3'}" stroke-width="1.2"/>
+        <text x="722" y="141" text-anchor="middle" font-size="12" font-weight="600" fill="${s2?'#111827':'#9ca3af'}">a*: ${a1}</text>
+        <text x="722" y="157" text-anchor="middle" font-size="10.5" fill="#6b7280">${s2?'P(swap)='+(100*s2.p_swap).toFixed(1)+'% · '+(s2.swap?'已采纳':'保留原答'):'—'}</text>
+      </g>
+
+      ${s2 ? `<line x1="722" y1="64" x2="722" y2="122" stroke="#2563eb" stroke-dasharray="3,2" stroke-width="1.2"/>
+      <rect x="676" y="83" width="92" height="20" rx="2" fill="#eff6ff" stroke="#bfdbfe"/>
+      <text x="722" y="97" text-anchor="middle" font-size="10.5" font-weight="600" fill="#2563eb">${s2.same?'规范化一致':'规范化相异'}</text>` : ''}
+    </svg>`;
+  document.getElementById('graph_box').innerHTML = svg;
+
+  if(s2){
+    document.getElementById('loc_box').innerHTML = `
+      <div style="font-weight:600;margin-bottom:8px;color:var(--ink)">RECONSIDER 局部标记句交叉核验（+${s2.loc_ms} ms）</div>
+      <div style="margin-bottom:6px"><span class="mono" style="color:var(--muted)">Doc 1 局句分 ${s2.ce_loc0.toFixed(2)}：</span>${esc(s2.local_sent0)}</div>
+      <div><span class="mono" style="color:var(--ok);font-weight:600">Doc* 局句分 ${s2.ce_loc1.toFixed(2)}：</span>${esc(s2.local_sent1)}</div>
+    `;
+  } else {
+    document.getElementById('loc_box').innerHTML = '<span style="color:var(--muted)">触发阶段二升级后，此处将显示首段与补读段各自的 RECONSIDER 局部证据句及交叉核验得分。</span>';
+  }
+}
+
+function renderHistory(){
+  const row = document.getElementById('history_row');
+  row.classList.toggle('show', state.history.length > 0);
+  document.getElementById('history_items').innerHTML = state.history.map((h,i)=>
+    `<button class="preset-btn" onclick="replayHistory(${i})"><span class="mono" style="color:var(--muted)">[${h.lang}]</span> ${esc(clipText(h.q,24))}</button>`
+  ).join('');
+}
+function replayHistory(i){
+  const h = state.history[i];
+  if(!h) return;
+  state.lang = h.lang;
+  document.querySelectorAll('#lang_seg button').forEach(b=>b.classList.toggle('active', b.dataset.lang===h.lang));
+  renderPresets();
+  qInput.value = h.q;
+  syncClearBtn();
+  runStage1();
+}
+
+document.getElementById('go').onclick = runStage1;
+document.getElementById('more').onclick = runStage2;
+qInput.addEventListener('keydown', async e => {
+  if(e.key==='Enter'){
+    await runStage1();
+    if(e.shiftKey) await runStage2();
+  }
+});
+
+/* ---------- VIEW 2: BUDGET & KNAPSACK INTERACTIVE LAB ---------- */
+document.querySelectorAll('#lab_split_seg button').forEach(btn=>{
+  btn.onclick = () => {
+    state.labSplit = btn.dataset.split;
+    document.querySelectorAll('#lab_split_seg button').forEach(b=>b.classList.toggle('active', b===btn));
+    renderBudgetLab();
+  };
+});
+document.getElementById('lab_slider').oninput = renderBudgetLab;
+document.querySelectorAll('#budget_presets .bp-btn').forEach(btn=>{
+  btn.onclick = () => {
+    document.getElementById('lab_slider').value = btn.dataset.idx;
+    renderBudgetLab();
+  };
+});
+
+function renderBudgetLab(){
+  if(!state.stats) return;
+  const spMM = state.stats.models.mminilm.splits[state.labSplit];
+  const spBG = state.stats.models.bgem3.splits[state.labSplit];
+  const sp = state.stats.models[state.ce].splits[state.labSplit];
+  const idx = parseInt(document.getElementById('lab_slider').value, 10);
+  const pt = sp.curve[idx];
+  const first = sp.methods.first;
+  const v2 = sp.methods.v2_cal_t2;
+
+  document.querySelectorAll('#budget_presets .bp-btn').forEach(b=>b.classList.toggle('active', Number(b.dataset.idx)===idx));
+  document.getElementById('lab_split_meta').textContent = `N=${sp.n} · R@1=${sp.r1} · R@5=${sp.r5}`;
+  document.getElementById('lab_pct_val').textContent = `${pt.budget_pct}% (${pt.k} 题)`;
+
+  document.getElementById('lab_kpis').innerHTML = [
+    {k:'完全匹配率 EM', v:`${pt.em.toFixed(2)}%`, sub:`较首段 ${(pt.em-first.em>=0?'+':'')+(pt.em-first.em).toFixed(2)} pp`},
+    {k:'词级 F1', v:`${pt.f1.toFixed(2)}%`, sub:`标注段落上界 ${sp.methods.gold_only.em.toFixed(1)}% EM`},
+    {k:'改对 / 改错', v:`+${pt.fixes} / -${pt.losses}`, sub:`净增 ${pt.net>=0?'+':''}${pt.net} 题`},
+    {k:'端到端均耗时', v:`${pt.avg_ms.toFixed(2)} ms`, sub:`含 E5 + 首读 + 升级均摊`},
+    {k:'实际追加词元', v:`${(pt.read_tok/1000).toFixed(1)}k`, sub:`CE 词元 ${(pt.ce_tok/1000).toFixed(0)}k`}
+  ].map(x=>`<div class="kpi-cell"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="sub">${x.sub}</div></div>`).join('');
+
+  const W=920, H=262, ml=50, mr=26, mt=32, mb=32;
+  const ptsMM = spMM.curve, ptsBG = spBG.curve;
+  const allY = ptsMM.map(p=>p.em).concat(ptsBG.map(p=>p.em));
+  const minY = Math.floor(Math.min(...allY) - 0.8);
+  const maxY = Math.ceil(Math.max(...allY) + 0.8);
+  const px = pct => ml + (pct/100)*(W-ml-mr);
+  const py = y => H - mb - ((y-minY)/(maxY-minY))*(H-mt-mb);
+
+  const pathOf = arr => arr.map((p,i)=>(i?'L':'M')+px(p.budget_pct).toFixed(1)+','+py(p.em).toFixed(1)).join(' ');
+  const yTicks = [];
+  for(let y=minY; y<=maxY; y+=Math.max(1, Math.round((maxY-minY)/4))) yTicks.push(y);
+
+  const kn = sp.knapsack.exact_knapsack;
+  const curX = px(pt.budget_pct);
+  const calloutW = 194;
+  const calloutX = Math.max(ml, Math.min(W - mr - calloutW, curX - calloutW / 2));
+
+  document.getElementById('lab_svg').innerHTML = `
+    ${yTicks.map(y=>`
+      <line x1="${ml}" y1="${py(y).toFixed(1)}" x2="${W-mr}" y2="${py(y).toFixed(1)}" stroke="#f0f1f4"/>
+      <text x="${ml-8}" y="${(py(y)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="#6b7280" class="mono">${y.toFixed(0)}%</text>
+    `).join('')}
+    ${[0,20,40,60,80,100].map(x=>`
+      <text x="${px(x).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#6b7280" class="mono">${x}%</text>
+    `).join('')}
+    <line x1="${ml}" y1="${H-mb}" x2="${W-mr}" y2="${H-mb}" stroke="#d1d5db"/>
+    <line x1="${ml}" y1="${py(first.em).toFixed(1)}" x2="${W-mr}" y2="${py(first.em).toFixed(1)}" stroke="#9ca3af" stroke-dasharray="4,3"/>
+
+    <line x1="${curX.toFixed(1)}" y1="${mt-4}" x2="${curX.toFixed(1)}" y2="${H-mb}" stroke="#2563eb" stroke-dasharray="2,2" opacity="0.45"/>
+
+    <path d="${pathOf(ptsBG)}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+    <path d="${pathOf(ptsMM)}" fill="none" stroke="#b45309" stroke-width="2.0"/>
+
+    <polygon points="${px(20)},${py(v2.em)-6} ${px(20)-5},${py(v2.em)+4} ${px(20)+5},${py(v2.em)+4}" fill="#fff" stroke="#374151" stroke-width="1.4"/>
+    <text x="${(px(20)+10).toFixed(1)}" y="${(py(v2.em)+5).toFixed(1)}" font-size="10.5" fill="#4b5563">V2-Cal Top-2 (${v2.em.toFixed(2)}%)</text>
+
+    <circle cx="${px(kn.pct).toFixed(1)}" cy="${py(kn.em).toFixed(1)}" r="5.5" fill="#047857" stroke="#fff" stroke-width="1.5"/>
+    <text x="${(px(kn.pct)+11).toFixed(1)}" y="${(py(kn.em)+18).toFixed(1)}" font-size="11" font-weight="600" fill="#047857">0-1 背包 ${kn.em.toFixed(2)}% (+${kn.net})</text>
+
+    ${sp.curve.map((p,i)=>`
+      <circle cx="${px(p.budget_pct).toFixed(1)}" cy="${py(p.em).toFixed(1)}" r="${i===idx?6.2:3.8}" fill="${i===idx?(state.ce==='bgem3'?'#2563eb':'#b45309'):'#fff'}" stroke="${state.ce==='bgem3'?'#2563eb':'#b45309'}" stroke-width="1.8" style="cursor:pointer" onclick="document.getElementById('lab_slider').value=${i};renderBudgetLab()">
+        <title>${p.budget_pct}% 预算：EM ${p.em.toFixed(2)}% (+${p.fixes}/-${p.losses})</title>
+      </circle>
+    `).join('')}
+
+    <rect x="${calloutX.toFixed(1)}" y="2" width="${calloutW}" height="23" rx="3" fill="#ffffff" stroke="#d1d5db" stroke-width="1"/>
+    <text x="${(calloutX + calloutW/2).toFixed(1)}" y="17.5" text-anchor="middle" font-size="11" font-weight="700" fill="#111827" class="mono">${pt.budget_pct}% → ${pt.em.toFixed(2)}% (+${pt.fixes}/-${pt.losses})</text>
+  `;
+
+  const knMap = [
+    ['固定 20% 题数', sp.knapsack.fixed_k20, false],
+    ['高 VoI 贪心（按代理上限）', sp.knapsack.value_greedy, false],
+    ['单位词元密度贪心', sp.knapsack.density_greedy, false],
+    ['精确 0-1 背包动态规划', sp.knapsack.exact_knapsack, true],
+    ['在线边际门限 ρ* (DEV)', sp.knapsack.online_rho, false],
+  ];
+  document.getElementById('knap_body').innerHTML = knMap.map(([name, x, hi])=>`
+    <tr class="${hi?'picked':''}">
+      <td>${name}</td>
+      <td class="r mono">${x.k} (${x.pct.toFixed(1)}%)</td>
+      <td class="r mono">${x.read_tok.toLocaleString()}</td>
+      <td class="r mono">${x.ce_tok.toLocaleString()}</td>
+      <td class="r mono">${x.hits}</td>
+      <td class="r mono">+${x.fixes} / -${x.losses}</td>
+      <td class="r mono">${x.em.toFixed(2)}</td>
+      <td class="r mono">${x.f1.toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  const fk = sp.knapsack.fixed_k20, ek = sp.knapsack.exact_knapsack, on = sp.knapsack.online_rho;
+  const tokDiff = fk.read_tok - ek.read_tok;
+  document.getElementById('knap_note').innerHTML =
+    `<b>资源与漂移透明说明：</b>20% 代理词元硬上限 B = <b>${sp.knapsack.proxy_limit.toLocaleString()}</b>；`+
+    `精确 0-1 背包覆盖 <b>${ek.k}</b> 题短段高价值问句（+${ek.net} 净增，EM <b>${ek.em.toFixed(2)}%</b>），实际阅读词元较固定 20% 题数${tokDiff>=0?'减少':'增加'} <b>${Math.abs(tokDiff).toLocaleString()}</b> tok。`+
+    `在线固定门限 ρ* = 0.000551（DEV 标定）在本集实际触发率为 <b>${on.pct.toFixed(1)}%</b>（${state.labSplit==='blind_zhen_v3'?'因中文首段 R@1=39.27% 显著低于印地语而自然漂移，流式部署建议配滑动窗口分位数反馈':'略高于 20% 目标，批量调度建议用 0-1 背包/密度贪心硬控预算'}）。`;
+}
+
+/* ---------- VIEW 3: CASE STUDIES ---------- */
+let activeCaseId = CASE_STUDIES[0].id;
+function renderCaseList(){
+  document.getElementById('case_list').innerHTML = CASE_STUDIES.map(c=>`
+    <button class="case-item ${c.id===activeCaseId?'active':''}" onclick="selectCase('${c.id}')">
+      <span class="ct">${esc(c.title)}</span>
+      <span class="cs">${esc(c.badge)} · 参考：${esc(c.gold)}</span>
+    </button>
+  `).join('');
+  renderCaseDetail();
+}
+function selectCase(id){ activeCaseId = id; renderCaseList(); }
+function renderCaseDetail(){
+  const c = CASE_STUDIES.find(x=>x.id===activeCaseId);
+  document.getElementById('case_detail').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div>
+        <span class="state-tag info">${esc(c.badge)}</span>
+        <h2>${esc(c.title)}</h2>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm" onclick="runQuickPreset('${c.lang}',${c.idx},false)">仅运行首段</button>
+        <button class="btn primary sm" onclick="runQuickPreset('${c.lang}',${c.idx},true)">GPU 两阶段复跑 →</button>
+      </div>
+    </div>
+    <div class="q-quote"><b>原始提问：</b>${esc(c.q)}　<span style="color:var(--muted);font-size:13px">（标准答案：<b>${esc(c.gold)}</b>）</span></div>
+    <div class="v2v3-grid">
+      <div class="v2v3-col">
+        <div class="h" style="color:var(--muted)">前期 V2 基线表现</div>
+        <p>${esc(c.v2)}</p>
+      </div>
+      <div class="v2v3-col">
+        <div class="h" style="color:var(--ok)">本文 VoI-CEV 处理机制</div>
+        <p>${esc(c.v3)}</p>
+      </div>
+    </div>
+    <table class="booktabs">
+      <thead><tr><th>阶段 / 位次</th><th>维基条目</th><th>抽取答案</th><th>关键判据</th></tr></thead>
+      <tbody>${c.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td><td class="mono" style="font-size:12.5px">${esc(r[3])}</td></tr>`).join('')}</tbody>
+    </table>
+  `;
+}
+
+/* ---------- VIEW 4: EVALUATION & ABLATION ---------- */
+document.querySelectorAll('#eval_split_seg button').forEach(btn=>{
+  btn.onclick = () => {
+    state.evalSplit = btn.dataset.esplit;
+    document.querySelectorAll('#eval_split_seg button').forEach(b=>b.classList.toggle('active', b===btn));
+    renderEvalView();
+  };
+});
+
+function renderEvalView(){
+  if(!state.stats) return;
+  const sp = state.stats.models[state.ce].splits[state.evalSplit];
+  const m = sp.methods;
+  const order = [
+    ['仅首段阅读 (First-Only)', 'first', false],
+    ['Gap + 原跨度 Top-2 (20%)', 'gap_raw_t2', false],
+    ['V2 校准 Top-2 (20%)', 'v2_cal_t2', false],
+    [`V2 校准等时延 Top-2 (${sp.eqlat_top2_pct}%)`, 'v2_cal_t2_eqlat', false],
+    ['VoI + NoCE Top-2 (20%)', 'voi_noce_t2', false],
+    ['VoI-CEV Top-2 (20%)', 'voi_cev_t2', false],
+    ['Gap + Top-5 CE (20%)', 'gap_cev_t5', false],
+    ['VoI-CEV Top-5 (20%, 本文主方法)', 'voi_cev_t5', true],
+    ['VoI-CEV Top-5 (40%)', 'voi_cev_t5_40', false],
+    ...(state.ce==='mminilm' && m.voi_cev_t5_loc40 ? [['VoI-CEV + RECONSIDER 局句 (40%)', 'voi_cev_t5_loc40', false]] : []),
+    ['全量 Top-5 CE (100%)', 'full_cev_t5', false],
+    ...(state.ce==='mminilm' && m.full_cev_t5_loc ? [['全量 Top-5 + RECONSIDER 局句 (100%)', 'full_cev_t5_loc', false]] : []),
+  ];
+  document.getElementById('eval_main_body').innerHTML = order.map(([lbl, key, hi])=>{
+    const x = m[key];
+    return `<tr class="${hi?'picked':''}">
+      <td>${lbl}</td>
+      <td class="r mono">${x.k} (${x.pct.toFixed(1)}%)</td>
+      <td class="r mono">${x.avg_ms.toFixed(2)}</td>
+      <td class="r mono">${x.hits}</td>
+      <td class="r mono">+${x.fixes} / -${x.losses}</td>
+      <td class="r mono">${x.net>=0?'+':''}${x.net}</td>
+      <td class="r mono">${x.em.toFixed(2)}</td>
+      <td class="r mono">${x.f1.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+
+  const c = sp.comparisons;
+  document.getElementById('eval_paired_note').innerHTML =
+    `<b>配对统计检验（VoI-CEV Top-5 20%）：</b>`+
+    `相对 V2 校准 Top-2（20%）净胜 <b>+${c.vs_v2_cal_t2.net}</b> 题（+${c.vs_v2_cal_t2.delta_em_pp} pp，McNemar p = <b>${c.vs_v2_cal_t2.p_mcnemar}</b>，5,000 次重排 Bootstrap 95% CI [${c.vs_v2_cal_t2.ci95_em_pp.join(', ')}]）；`+
+    `相对严格等时延 V2 Top-2（${sp.eqlat_top2_pct}%）净胜 <b>${c.vs_v2_eqlat.net>=0?'+':''}${c.vs_v2_eqlat.net}</b> 题（p = <b>${c.vs_v2_eqlat.p_mcnemar}</b>，CI [${c.vs_v2_eqlat.ci95_em_pp.join(', ')}]）。`;
+
+  const mb = state.stats.mbert_ablation;
+  const mbRows = [
+    ['V2 原单段评分器', 'TEST', '20%', 3, 3, 15.64, 24.47, 1.0000, false],
+    ['V3 CEV (mMiniLM)', 'TEST', '20%', mb.ce_mm.test.k20.fixes, mb.ce_mm.test.k20.losses, mb.ce_mm.test.k20.em, mb.ce_mm.test.k20.f1, mb.ce_mm.test.k20.p_mcnemar, true],
+    ['V3 CEV (BGE-M3)', 'TEST', '20%', mb.ce_bge.test.k20.fixes, mb.ce_bge.test.k20.losses, mb.ce_bge.test.k20.em, mb.ce_bge.test.k20.f1, mb.ce_bge.test.k20.p_mcnemar, true],
+    ['V2 原单段评分器', 'TEST', '100%', 12, 16, 15.31, 24.08, 0.5716, false],
+    ['V3 CEV (mMiniLM)', 'TEST', '100%', mb.ce_mm.test.all.fixes, mb.ce_mm.test.all.losses, mb.ce_mm.test.all.em, mb.ce_mm.test.all.f1, mb.ce_mm.test.all.p_mcnemar, true],
+    ['V3 CEV (BGE-M3)', 'TEST', '100%', mb.ce_bge.test.all.fixes, mb.ce_bge.test.all.losses, mb.ce_bge.test.all.em, mb.ce_bge.test.all.f1, mb.ce_bge.test.all.p_mcnemar, true],
+    ['V2 原单段评分器', 'EXPD', '100%', 15, 18, 14.73, 23.16, 0.7283, false],
+    ['V3 CEV (mMiniLM)', 'EXPD', '100%', mb.ce_mm.expanded.all.fixes, mb.ce_mm.expanded.all.losses, mb.ce_mm.expanded.all.em, mb.ce_mm.expanded.all.f1, mb.ce_mm.expanded.all.p_mcnemar, true],
+    ['V3 CEV (BGE-M3)', 'EXPD', '100%', mb.ce_bge.expanded.all.fixes, mb.ce_bge.expanded.all.losses, mb.ce_bge.expanded.all.em, mb.ce_bge.expanded.all.f1, mb.ce_bge.expanded.all.p_mcnemar, true],
+  ];
+  document.getElementById('eval_mbert_body').innerHTML = mbRows.map(([n,spn,b,f,l,em,f1,p,hi])=>`
+    <tr class="${hi?'picked':''}">
+      <td>${n}</td><td>${spn}</td><td class="r mono">${b}</td>
+      <td class="r mono">+${f} / -${l}</td><td class="r mono">${f-l>=0?'+':''}${f-l}</td>
+      <td class="r mono">${em.toFixed(2)}</td><td class="r mono">${f1.toFixed(2)}</td><td class="r mono">${p.toFixed(4)}</td>
+    </tr>
+  `).join('');
+
+  const sm = state.stats.models.mminilm.dev_sensitivity;
+  const sb = state.stats.models.bgem3.dev_sensitivity;
+  const fmt = (o, pre) => `${o[pre+'_mean'].toFixed(2)} ± ${o[pre+'_std'].toFixed(2)} [${o[pre+'_min']}, ${o[pre+'_max']}]`;
+  document.getElementById('eval_sens_body').innerHTML = [
+    ['V2 基线 (mBERT)', 'hi→en TEST', '1.67 ± 1.97', '1.57 ± 1.67 [-3, +5]', '0.93 ± 1.26', '存在负收益', false],
+    ['V3 VoI-CEV (mMiniLM)', 'hi→en TEST', fmt(sm['50'],'test'), fmt(sm['100'],'test'), fmt(sm['150'],'test'), '30/30 (100%)', true],
+    ['V3 VoI-CEV (mMiniLM)', 'zh→en BLIND', fmt(sm['50'],'blind'), fmt(sm['100'],'blind'), fmt(sm['150'],'blind'), '30/30 (100%)', true],
+    ['V3 VoI-CEV (BGE-M3)', 'hi→en TEST', fmt(sb['50'],'test'), fmt(sb['100'],'test'), fmt(sb['150'],'test'), '30/30 (100%)', true],
+    ['V3 VoI-CEV (BGE-M3)', 'zh→en BLIND', fmt(sb['50'],'blind'), fmt(sb['100'],'blind'), fmt(sb['150'],'blind'), '30/30 (100%)', true],
+  ].map(([a,b,c1,c2,c3,r,hi])=>`
+    <tr class="${hi?'picked':''}"><td>${a}</td><td>${b}</td><td class="r mono">${c1}</td><td class="r mono">${c2}</td><td class="r mono">${c3}</td><td class="r mono">${r}</td></tr>
+  `).join('');
+
+  const lat = state.stats.latency_ms;
+  document.getElementById('lat_strip').innerHTML = [
+    {k:'双塔召回 E5-small', v:`${lat.e5} ms`, sub:'ONNX 逐条编码 Top-5'},
+    {k:'首段/补读阅读器', v:`${lat.reader} ms`, sub:'mDeBERTa-v3-SQuAD2'},
+    {k:'轻量精排 mMiniLM', v:`${lat.mminilm_top5} ms`, sub:'118M · Top-5 批精排'},
+    {k:'RECONSIDER 局句', v:`${lat.mminilm_loc2.toFixed(2)} ms`, sub:'2 句标记局部核验'},
+    {k:'高精度精排 BGE-M3', v:`${lat.bgem3_top5} ms`, sub:'568M · Top-5 批精排'},
+  ].map(x=>`<div class="kpi-cell"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="sub">${x.sub}</div></div>`).join('');
+}
+
+/* ---------- Init ---------- */
+syncTopbarControls();
+renderPresets();
+renderCaseList();
+fetch('/stats').then(r=>r.json()).then(d=>{
+  state.stats = d;
+  renderBudgetLab();
+  renderEvalView();
+});
 </script>
 </body>
 </html>

@@ -130,6 +130,7 @@ class LiveVoICEV:
             device=self.reader.device,
             scores=top_scores, titles=titles,
             doc0=docs[0], title0=titles[0], span0=first,
+            docs_preview=[d[:280] for d in docs],
             conflict0=conflict(q, first['text']),
             p_err=round(float(p_err[0]), 4),
             p_pool=round(float(p_pool[0]), 4),
@@ -182,7 +183,10 @@ class LiveVoICEV:
             alt_rank=alt_idx + 1, alt_title=titles[alt_idx], alt_doc=docs[alt_idx], span1=second,
             conflict1=conflict(q, second['text']),
             top5_table=[
-                dict(rank=j + 1, title=titles[j], e5=top_scores[j], ce=ce_scores[j], picked=(j == alt_idx))
+                dict(
+                    rank=j + 1, title=titles[j], e5=top_scores[j], ce=ce_scores[j],
+                    picked=(j == alt_idx), doc=docs[j],
+                )
                 for j in range(5)
             ],
             local_sent0=extract_span_sentence(docs[0], first['lo'], first['hi']),
@@ -194,6 +198,23 @@ class LiveVoICEV:
             edges=edges,
             ce_toks=ce_toks, ce_ms=ce_ms, read2_ms=read2_ms, loc_ms=loc_ms,
             total_expand_ms=round(ce_ms + read2_ms + loc_ms, 2),
+        )
+
+    def read_candidate(self, key: str, rank: int) -> dict:
+        """On-demand interactive reading of any single Top-5 candidate passage (1-indexed)."""
+        q, lang, ce_name, docs, titles, top_scores, first = self.jobs[key]
+        idx = int(rank) - 1
+        if idx < 0 or idx >= len(docs):
+            raise IndexError('rank out of range')
+        t0 = time.perf_counter()
+        span = self.reader.read([(q, docs[idx])])[0]
+        ms = round(1000.0 * (time.perf_counter() - t0), 2)
+        return dict(
+            rank=idx + 1, title=titles[idx], e5=top_scores[idx],
+            doc=docs[idx], span=span,
+            conflict=conflict(q, span['text']),
+            local_sent=extract_span_sentence(docs[idx], span['lo'], span['hi']),
+            read_ms=ms,
         )
 
 
@@ -218,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
                     res = app.start(q, lang=lang, ce_name=ce_name)
                 elif url.path == '/expand':
                     res = app.expand(p['id'][0])
+                elif url.path == '/read_candidate':
+                    res = app.read_candidate(p['id'][0], int(p.get('rank', ['1'])[0]))
                 elif url.path == '/stats':
                     res = load(E / 'v3_summary.json')
                 elif url.path == '/example':
